@@ -207,7 +207,7 @@ func TestSetupSignupAndMenus(t *testing.T) {
 	if err != nil || u.Level != sys.Cfg.NewUserLevel || u.Language != "ru" || u.Location != "Bay Side" {
 		t.Fatalf("new user: %+v %v", u, err)
 	}
-	if !sys.Users.CheckPassword(u.ID, "secret12") {
+	if ok, _ := sys.Users.CheckPassword(u.ID, "secret12"); !ok {
 		t.Error("password not kept")
 	}
 	calls, _ := sys.Users.LastCalls(5)
@@ -238,6 +238,26 @@ func TestWrongPasswords(t *testing.T) {
 	u, _ := sys.Users.ByName("Bob")
 	if u.Failed != 3 {
 		t.Errorf("failed %d", u.Failed)
+	}
+}
+
+// A call that ends for the system's sake (here the users database, gone
+// as the caller logs in) tells the caller so; the reason goes to the log.
+func TestTrouble(t *testing.T) {
+	sys, logs := testSystem(t)
+	sys.Users.Create(&users.User{Name: "Bob", Level: 20, Hotkeys: true, Pager: true}, "rightpass")
+	c := call(t, sys, "web")
+	c.expect("Language:")
+	c.typeText("1")
+	c.expect("Your name")
+	c.typeText("bob\r")
+	c.expect("Password:")
+	sys.Users.Close()
+	c.typeText("rightpass\r")
+	c.expect("Sorry, the system has run into a problem. Please call again later.")
+	<-c.over
+	if !strings.Contains(logs.String(), "database is closed") {
+		t.Errorf("the log has no reason:\n%s", logs)
 	}
 }
 

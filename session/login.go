@@ -85,7 +85,11 @@ func (s *Session) login() error {
 		if err != nil {
 			return err
 		}
-		if !s.sys.Users.CheckPassword(u.ID, pw) {
+		ok, err := s.sys.Users.CheckPassword(u.ID, pw)
+		if err != nil {
+			return err
+		}
+		if !ok {
 			s.sys.fails.add(s.t.Remote)
 			s.sys.Users.LoginFailed(u.ID, userFailMax, userLockTime)
 			s.sys.Log.Printf("node %d: wrong password for %s from %s", s.node.Num, u.Name, s.t.Remote)

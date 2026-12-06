@@ -25,7 +25,10 @@ func TestUsers(t *testing.T) {
 	if err != nil || got.Name != "Ann Example" || !got.Hotkeys {
 		t.Fatalf("%+v %v", got, err)
 	}
-	if !db.CheckPassword(u.ID, "secret12") || db.CheckPassword(u.ID, "nope") {
+	if ok, _ := db.CheckPassword(u.ID, "secret12"); !ok {
+		t.Error("the right password is refused")
+	}
+	if ok, _ := db.CheckPassword(u.ID, "nope"); ok {
 		t.Error("password")
 	}
 	for i := 0; i < 3; i++ {

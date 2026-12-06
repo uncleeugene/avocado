@@ -136,6 +136,21 @@ func (sys *System) Handle(t *term.Term) {
 		sys.Log.Printf("node %d: %s hung up", n.Num, who)
 	default:
 		sys.Log.Printf("node %d: %s: %v", n.Num, who, err)
+		s.trouble()
+	}
+}
+
+// trouble tells a caller who is still there that the call ends for the
+// system's sake (a database that cannot be written, a full disk), not
+// theirs: the reason itself is for the sysop, in the log.
+func (s *Session) trouble() {
+	select {
+	case <-s.t.Gone():
+		return
+	default:
+	}
+	if s.say("\r\n"+s.tr("trouble")+"\x1b[0m\r\n") == nil {
+		time.Sleep(200 * time.Millisecond) // let it reach the caller
 	}
 }
 
