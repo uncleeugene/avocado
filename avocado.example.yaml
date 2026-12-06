@@ -1,0 +1,45 @@
+# avocado's configuration. Copy it to avocado.yaml and change what you
+# need; everything has a default. (In 0.2 these settings can also be the
+# bbs section of the suite's node.yaml.)
+
+name: My avocado BBS
+# The sysop's name: log in with it the first time, with the setup code
+# avocado writes in its log, to make the sysop's account.
+sysop: Your Name
+location: Your City, Your Country
+# address: 2:9999/999
+
+# Where callers come in; "off" turns one off.
+telnet_listen: ":2323"
+web_listen: ":8070"
+# Behind a reverse proxy with another name, its origin:
+# web_origins: ["https://bbs.example.org"]
+# Proxies whose X-Forwarded-For names the caller. Default: this machine.
+# trusted_proxies: ["127.0.0.1", "::1"]
+
+# users.sqlite goes here (relative to this file).
+data_dir: data
+# Your own screens, menus and texts, over the built-in ones.
+# theme: theme
+language: en
+# What telnet callers are offered first when their terminal does not say.
+charset: CP437
+
+max_nodes: 8
+per_address: 2
+idle_minutes: 5
+
+# Handles by default; true asks for first and last names.
+real_names: false
+# sysop: new users wait at new_user_level until you raise them;
+# none: they get validated_level at once.
+validate: sysop
+new_user_level: 10
+validated_level: 20
+levels:
+  10: { minutes_per_day: 60 }
+  20: { minutes_per_day: 120 }
+  100: {}
+
+# banned_names: ["*bot*"]
+# banned_addresses: ["192.0.2.0/24"]

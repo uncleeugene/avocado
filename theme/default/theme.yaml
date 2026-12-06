@@ -1,0 +1,9 @@
+# The theme's settings.
+#
+# Screens (screens/NAME.ANS, or .ASC for callers without ANSI; a language's
+# own version in screens/LANG/) are read in the charset their SAUCE record
+# names, else as UTF-8 when they are valid UTF-8, else in this charset.
+charset: CP437
+# Per language folder, e.g. screens/ru drawn in CP866:
+charsets:
+  ru: CP866

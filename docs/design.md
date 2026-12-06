@@ -414,7 +414,8 @@ afterwards, as its own piece of work.
 - **The sysop menu:** list, edit, validate and delete users; approve or
   reject waiting netmail; kick a node; reload menus and screens.
 - **Logs:** a log of calls (who, from where, how long, what they wrote)
-  like momail's session history: `calls.jsonl`.
+  like momail's session history, in the `calls` table of
+  `users.sqlite`.
 
 ## 9. Configuration
 
@@ -431,7 +432,7 @@ bbs:
   name: Jazz Station BBS            # default: node.name
   telnet_listen: ":2323"
   web_listen: ":8070"
-  data_dir: /home/ftn/data/bbs      # users.sqlite, calls.jsonl, the setup code
+  data_dir: /home/ftn/data/bbs      # users.sqlite (users and calls)
   theme: /home/ftn/bbs-theme         # default: the built-in theme
   language: en
   max_nodes: 8
