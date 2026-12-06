@@ -214,12 +214,15 @@ ON CONFLICT(name_key) DO NOTHING`,
 }
 
 // CheckPassword reports whether password is the user's.
-func (d *DB) CheckPassword(id int64, password string) bool {
+func (d *DB) CheckPassword(id int64, password string) (bool, error) {
 	var hash string
 	if err := d.db.QueryRow(`SELECT password FROM users WHERE id = ?`, id).Scan(&hash); err != nil {
-		return false
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		return false, err
 	}
-	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
+	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil, nil
 }
 
 // SetPassword changes a user's password.

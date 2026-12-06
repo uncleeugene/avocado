@@ -230,7 +230,9 @@ func (s *Session) changePassword() error {
 	if err != nil {
 		return err
 	}
-	if !s.sys.Users.CheckPassword(s.user.ID, old) {
+	if ok, err := s.sys.Users.CheckPassword(s.user.ID, old); err != nil {
+		return err
+	} else if !ok {
 		s.sys.fails.add(s.t.Remote)
 		s.line("login.wrong")
 		return s.pause()

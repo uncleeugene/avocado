@@ -22,6 +22,7 @@ unlimited: "∞"
 pause: "|08[|07Press any key|08]|07"
 more: "|08[|07More? |15Y|07es, |15n|07o, |15=|07 non-stop|08]|07"
 goodbye: "|10Thanks for calling. Goodbye!|07"
+trouble: "|12Sorry, the system has run into a problem. Please call again later.|07"
 
 idle:
   warning: "|14Are you still there? Press a key, or you will be logged off in a minute.|07"
