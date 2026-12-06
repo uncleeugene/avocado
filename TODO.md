@@ -19,6 +19,12 @@ Left for 0.2:
   `areas`, `addresses`).
 - **Try it** on a real base, by hand in SyncTERM, PuTTY, plain telnet and
   a CP866 terminal.
+- **Charset choice (done on the branch):** each choice is shown in its own
+  charset, so the caller picks the line that looks right; SyncTERM is
+  recognised by its device attributes and gets the CP866 font (CTerm's
+  `CSI 0;25 SP D`) when it picks CP866. Check in SyncTERM.
+- **A key to change the charset from any prompt**, for a caller who
+  picked wrong and cannot read the menus.
 
 ## 0.3: writing
 
