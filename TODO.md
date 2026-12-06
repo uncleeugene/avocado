@@ -9,7 +9,8 @@ Merged 2026-12-06 (PR #2), not released yet: `node.yaml` (the `bbs`
 section), area groups with read levels, the area list, the reader,
 last-read per caller, the mailbox, the new mail scan (also at login), new
 callers starting at the newest messages; the charset choice shown in each
-charset, and SyncTERM's CP866 font. monode's node.reference.yaml has the
+charset, and SyncTERM's CP866 font; Ctrl-E at any prompt asks the charset
+again (on `feature/charset-key`, not merged yet). monode's node.reference.yaml has the
 new keys, and avocado loads it.
 
 Left for 0.2:
@@ -19,8 +20,6 @@ Left for 0.2:
   be fetchable: public, or built another way.
 - **Try it** on a real base, by hand in SyncTERM, PuTTY, plain telnet and
   a CP866 terminal.
-- **A key to change the charset from any prompt**, for a caller who
-  picked wrong and cannot read the menus.
 
 ## 0.3: writing
 

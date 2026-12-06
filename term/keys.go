@@ -30,6 +30,9 @@ const (
 	// KeyDA is the terminal's answer to ESC[c (device attributes). Num is
 	// 1 for CTerm, SyncTERM's terminal, which can switch fonts.
 	KeyDA
+	// KeyRedraw is no key: the session changed the charset, and what is on
+	// the screen should be shown again.
+	KeyRedraw
 )
 
 // Key is one key the caller pressed (or the terminal's answer to a

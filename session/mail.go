@@ -220,6 +220,8 @@ func (s *Session) reader(rd *reading) (stop bool, err error) {
 		}
 		var c rune
 		switch k.Kind {
+		case term.KeyRedraw:
+			continue // the message again, in the new charset
 		case term.KeyEnter, term.KeyRight, term.KeyPgDn:
 			c = 'N'
 		case term.KeyLeft, term.KeyPgUp:

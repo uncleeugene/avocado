@@ -375,3 +375,41 @@ func nthIndex(s, sub string, n int) int {
 	}
 	return at
 }
+
+// Ctrl-E at the main menu asks the charset again; the menu comes back in
+// the new one, and the account keeps it.
+func TestCharsetKey(t *testing.T) {
+	sys, _ := testSystem(t)
+	sys.Users.Create(&users.User{Name: "Bob", Level: 20, Hotkeys: true, Pager: true}, "secret12")
+	c := call(t, sys, "telnet")
+	c.expect("Ctrl-E changes it later")
+	c.typeText("2") // CP437
+	c.expect("Language")
+	c.typeText("1")
+	c.expect("Your name")
+	c.typeText("Bob\r")
+	c.expect("Password:")
+	c.typeText("secret12\r")
+	c.expect("Press any key")
+	c.typeText(" ")
+	c.expect("Your choice")
+	c.typeText("\x05") // Ctrl-E
+	c.expect("Pick the line")
+	c.expect("[Enter: 2]")
+	c.typeText("3") // CP866
+	c.expect("Main menu")
+	c.expect("Your choice")
+	c.typeText("G")
+	c.expect("Log off now?")
+	c.typeText("y")
+	c.hangUp()
+	if u, _ := sys.Users.ByName("Bob"); u.Charset != "CP866" {
+		t.Errorf("charset kept: %q", u.Charset)
+	}
+	// The menu after the change came in CP866: its box line is 0xC4 there.
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if after := c.seen.String()[strings.LastIndex(c.seen.String(), "Pick the line"):]; !strings.Contains(after, "\xc4") {
+		t.Error("no CP866 line drawing after the change")
+	}
+}

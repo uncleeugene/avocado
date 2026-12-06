@@ -172,6 +172,8 @@ var charsetLabels = []string{
 // It is asked before the language, so it is in both English and Russian
 // (the Russian words show right in a guess that is right).
 func (s *Session) chooseCharset() error {
+	s.choosing = true
+	defer func() { s.choosing = false }()
 	guess := s.t.Charset()
 	def := 1
 	for i, c := range charsetChoices {
@@ -203,6 +205,7 @@ func (s *Session) chooseCharset() error {
 	if s.cterm {
 		s.say("\r\n|08SyncTERM: 3 loads a Russian font / 3 включит русский шрифт.|07\r\n")
 	}
+	s.say("\r\n|08Ctrl-E changes it later, at any prompt.|07\r\n")
 	s.sayf("\r\n|07[Enter: |11%d|07] ", def)
 	for {
 		k, err := s.key()
@@ -221,6 +224,23 @@ func (s *Session) chooseCharset() error {
 	}
 }
 
+// changeCharset asks the charset question again (Ctrl-E) and keeps the
+// answer with the caller's account.
+func (s *Session) changeCharset() error {
+	s.out("\r\n")
+	if err := s.chooseCharset(); err != nil {
+		return err
+	}
+	if s.user != nil {
+		s.user.Charset = s.t.Charset().String()
+		if err := s.sys.Users.SaveSettings(s.user); err != nil {
+			return err
+		}
+	}
+	s.out("\r\n")
+	return nil
+}
+
 // chooseLanguage asks for the language when the theme has more than one.
 func (s *Session) chooseLanguage() error {
 	langs := s.th().Languages()
@@ -236,6 +256,9 @@ func (s *Session) chooseLanguage() error {
 		k, err := s.key()
 		if err != nil {
 			return err
+		}
+		if k.Kind == term.KeyRedraw {
+			return s.chooseLanguage()
 		}
 		n := 1
 		if k.Kind == term.KeyRune && k.Rune >= '1' && int(k.Rune-'0') <= len(langs) {
