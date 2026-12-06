@@ -3,31 +3,41 @@
 The plan is [docs/design.md](docs/design.md); its Section 14 has the
 milestones. Other programs of the suite keep their own TODO.
 
-## 0.2: reading
+## Open
 
-Merged 2026-12-06 (PR #2), released in 0.3.0: `node.yaml` (the `bbs`
-section), area groups with read levels, the area list, the reader,
-last-read per caller, the mailbox, the new mail scan (also at login), new
-callers starting at the newest messages; the charset choice shown in each
-charset, and SyncTERM's CP866 font; Ctrl-E at any prompt asks the charset
-again (PR #3); the sysop menu: the user editor and disconnecting a node
-(PR #4). monode's node.reference.yaml has the
-new keys, and avocado loads it.
+- **Try it** on a real base, by hand: SyncTERM, PuTTY, plain telnet and a
+  CP866 terminal; both editors; posting through a real toss; private
+  messages; the monode container (`--profile bbs`) behind nginx with
+  `telnet_proxy_protocol`.
+- **Next milestone:** not chosen yet. Netmail out (parked, below), or one
+  of the design's Section 12.
 
-Left for 0.2:
+## Parked
 
-- **monode:** the container is in monode (PR #4, merged 2026-12-06),
-  behind the `bbs` profile; the repository is public since 2026-12-06,
-  with the MIT license.
-- **Flags on area groups (on `feature/area-flags`, not merged yet):**
-  `flags` to see a group, `write_flags` to write in it (from 0.3).
-- **Try it** on a real base, by hand in SyncTERM, PuTTY, plain telnet and
-  a CP866 terminal.
+- **Netmail out** from callers (design 7.4), parked 2026-12-06:
+  premoderated, held in avocado's database until the sysop approves or
+  rejects it in the sysop menu (a rejection comes back as a private
+  message with the reason); `moderate_netmail: false` turns it off; the
+  sysop's own netmail never held; addresses looked up in the nodelist
+  index. Until then R on a letter from outside the BBS says replies by
+  netmail come later.
 
-## 0.3: writing
+## Later
 
-Released as 0.3.0 on 2026-12-06 (the first release; it has 0.1 and 0.2
-too):
+Design, Section 12: file areas, ZModem, chat, SSH, doors, QWK.
+
+## Done
+
+### 0.3.0, the first release (2026-12-06)
+
+[v0.3.0](https://github.com/uncleeugene/avocado/releases/tag/v0.3.0):
+0.1, 0.2 and 0.3 below, zips for macOS, Linux and Windows. The
+repository is public since then, with the MIT license (the VGA fonts
+keep their CC BY-SA licence). monode builds it (PR #4 there): a third
+container behind the `bbs` profile, examples with a `bbs` section, and
+tests that load them and the reference with avocado.
+
+### 0.3: writing
 
 - **Posting** (PR #6): the groups' `write` level and `write_flags`, and
   motoss's read-only areas, enforced; replies (R) and new messages (E)
@@ -44,34 +54,21 @@ too):
 - **Private messages** (PR #9): W in the mailbox, R on a letter from a
   caller; stored as received netmail from and to the main address; the
   recipient, if online, is told at the next menu; `private_level`.
+- **Telnet behind a proxy** (PR #8): `telnet_proxy_protocol` reads the
+  PROXY header (v1, v2) from `trusted_proxies`, so callers through
+  nginx's stream module keep their own address.
 - monode's node.reference.yaml has the new keys.
 
-Left:
+### 0.2: reading
 
-- **Try it** by hand: posting through a real toss, both editors in
-  SyncTERM, PuTTY and plain telnet.
-
-## Parked
-
-- **Netmail out** from callers (design 7.4), parked 2026-12-06:
-  premoderated, held in avocado's database until the sysop approves or
-  rejects it in the sysop menu (a rejection comes back as a private
-  message with the reason); `moderate_netmail: false` turns it off; the
-  sysop's own netmail never held; addresses looked up in the nodelist
-  index. Until then R on a letter from outside the BBS says replies by
-  netmail come later.
-
-## Telnet behind a proxy
-
-Merged 2026-12-06 (PR #8): `telnet_proxy_protocol`
-reads the PROXY header (v1, v2) from `trusted_proxies`, so callers
-through nginx's stream module keep their own address.
-
-## Later
-
-Design, Section 12: file areas, ZModem, chat, SSH, doors, QWK.
-
-## Done
+PR #2: `node.yaml` (the `bbs` section), area groups with read levels, the
+area list, the reader, last-read per caller, the mailbox, the new mail
+scan (also at login), new callers starting at the newest messages; the
+charset choice shown in each charset, and SyncTERM's CP866 font. Then
+Ctrl-E at any prompt asks the charset again (PR #3); the sysop menu: the
+user editor and disconnecting a node (PR #4); flags on area groups,
+`flags` to see a group and `write_flags` to write in it (PR #5). monode's
+node.reference.yaml has the keys, and avocado loads it.
 
 ### Prerequisites for 0.2, in other repos (2026-12-06)
 
@@ -83,7 +80,7 @@ Design, Section 12: file areas, ZModem, chat, SSH, doors, QWK.
 
 ### 0.1: the two terminals
 
-Merged 2026-12-06 (PR #1); released in 0.3.0.
+PR #1.
 
 - `term`: keys, charsets (UTF-8, CP437, CP866, ASCII with
   transliteration), line input.
