@@ -33,6 +33,18 @@ func (s *Session) canWrite(a msgs.Area) (ok bool, why string) {
 	return true, ""
 }
 
+// draft is a message being written: where it goes and to whom.
+type draft struct {
+	area    msgs.Area // the area; the netmail area for a private message
+	private bool      // a private message to a caller of this BBS
+	orig    *msgbase.Message
+	oh      msgs.Header
+	olines  []msgs.Line
+	from    ftn.Addr
+	to      string
+	subject string
+}
+
 // writeMessage writes a message in an area: a new one, or a reply to
 // orig. It asks for the addressee and the subject, starts the text from
 // the template, lets the caller edit it and saves it as local mail for
@@ -44,61 +56,117 @@ func (s *Session) writeMessage(a msgs.Area, orig *msgbase.Message) error {
 		s.line(why)
 		return s.pause()
 	}
-	cfg := s.sys.Cfg
 	fromText := a.AKA
 	if fromText == "" {
-		fromText = cfg.Address
+		fromText = s.sys.Cfg.Address
 	}
-	from, err := ftn.ParseAddr(fromText)
-	if err != nil {
+	d := &draft{area: a, orig: orig, to: "All"}
+	var err error
+	if d.from, err = ftn.ParseAddr(fromText); err != nil {
 		s.sys.Log.Printf("node %d: no address to post in %s from (address: %q)", s.node.Num, a.Tag, fromText)
 		s.out("\r\n")
 		s.line("write.no_address")
 		return s.pause()
 	}
-
-	to, subject := "All", ""
-	var oh msgs.Header
-	var olines []msgs.Line
 	if orig != nil {
-		oh, olines = s.sys.Msgs.Decode(orig, a.DefaultCharset)
-		to, subject = strings.TrimSpace(oh.From), compose.ReSubject(oh.Subject)
+		d.oh, d.olines = s.sys.Msgs.Decode(orig, a.DefaultCharset)
+		d.to, d.subject = strings.TrimSpace(d.oh.From), compose.ReSubject(d.oh.Subject)
 	}
 	s.heading("write.title")
 	s.line("write.area", "area", a.Tag)
 	s.out("\r\n")
-	if to, err = s.ask(s.tr("write.to"), inputOpts{max: 35, def: to}); err != nil {
+	if d.to, err = s.ask(s.tr("write.to"), inputOpts{max: 35, def: d.to}); err != nil {
 		return err
 	}
-	if to == "" {
-		to = "All"
+	if d.to == "" {
+		d.to = "All"
 	}
-	if subject, err = s.ask(s.tr("write.subject"), inputOpts{max: 71, def: subject}); err != nil {
+	return s.finishMessage(d)
+}
+
+// canPrivate says whether the caller may write private messages.
+func (s *Session) canPrivate() bool {
+	return s.isSysop() || s.user.Level >= s.sys.Cfg.PrivateLevel
+}
+
+// writePrivate writes a private message to another caller of this BBS: a
+// new one, or a reply to orig. It is netmail from and to the node's main
+// address, kept as received mail, so it never leaves the node.
+func (s *Session) writePrivate(orig *msgbase.Message) error {
+	s.node.set(func(n *NodeInfo) { n.Doing = "Writing a message" })
+	if !s.canPrivate() {
+		s.out("\r\n")
+		s.line("private.not_allowed")
+		return s.pause()
+	}
+	area, ok := s.sys.Msgs.Netmail()
+	main, err := ftn.ParseAddr(s.sys.Cfg.Address)
+	if !ok || err != nil {
+		s.sys.Log.Printf("node %d: no private messages without a netmail area and an address (address: %q)", s.node.Num, s.sys.Cfg.Address)
+		s.out("\r\n")
+		s.line("private.unavailable")
+		return s.pause()
+	}
+	d := &draft{area: area, private: true, orig: orig, from: main}
+	if orig != nil {
+		d.oh, d.olines = s.sys.Msgs.Decode(orig, area.DefaultCharset)
+		d.to, d.subject = strings.TrimSpace(d.oh.From), compose.ReSubject(d.oh.Subject)
+	}
+	s.heading("private.title")
+	for {
+		name, err := s.ask(s.tr("private.to"), inputOpts{max: 35, def: d.to})
+		if err != nil {
+			return err
+		}
+		if name == "" {
+			s.line("write.cancelled")
+			return s.pause()
+		}
+		u, err := s.sys.Users.ByName(name)
+		if err == nil {
+			d.to = u.Name
+			break
+		}
+		s.line("private.no_user", "name", name)
+		d.to = ""
+	}
+	return s.finishMessage(d)
+}
+
+// finishMessage asks for the subject, lets the caller write the text from
+// the template, and saves the message.
+func (s *Session) finishMessage(d *draft) error {
+	cfg := s.sys.Cfg
+	var err error
+	if d.subject, err = s.ask(s.tr("write.subject"), inputOpts{max: 71, def: d.subject}); err != nil {
 		return err
 	}
-	if subject == "" {
+	if d.subject == "" {
 		s.line("write.cancelled")
 		return s.pause()
 	}
-
-	mode := compose.New
-	v := compose.Vars{CName: s.user.Name, CAddr: from.String(), Pseudo: to, DName: to, OEcho: a.Tag,
-		Subject: subject, Now: time.Now()}
-	if orig != nil {
-		mode = compose.Reply
-		v.DName, v.OName, v.OAddr, v.ODate = oh.To, oh.From, oh.OrigAddr, oh.Written
-		v.Quote = compose.Quote(msgs.Body(olines), oh.From, *cfg.QuoteMargin)
+	where := d.area.Tag
+	if d.private {
+		where = s.tr("private.where")
 	}
-	draft, cursor := s.sys.Template.Render(mode, v)
+	mode := compose.New
+	v := compose.Vars{CName: s.user.Name, CAddr: d.from.String(), Pseudo: d.to, DName: d.to, OEcho: where,
+		Subject: d.subject, Now: time.Now()}
+	if d.orig != nil {
+		mode = compose.Reply
+		v.DName, v.OName, v.OAddr, v.ODate = d.oh.To, d.oh.From, d.oh.OrigAddr, d.oh.Written
+		v.Quote = compose.Quote(msgs.Body(d.olines), d.oh.From, *cfg.QuoteMargin)
+	}
+	text, cursor := s.sys.Template.Render(mode, v)
 	var body []string
 	var ok bool
 	if s.t.ANSI() && !s.user.LineEditor {
-		body, ok, err = s.fullEditor(draft, cursor, a.Tag, to, subject, v.Quote)
+		body, ok, err = s.fullEditor(text, cursor, where, d.to, d.subject, v.Quote)
 	} else {
-		if orig != nil {
-			draft, cursor = belowQuote(draft, cursor)
+		if d.orig != nil {
+			text, cursor = belowQuote(text, cursor)
 		}
-		body, ok, err = s.lineEditor(draft, cursor)
+		body, ok, err = s.lineEditor(text, cursor)
 	}
 	if err != nil {
 		return err
@@ -108,7 +176,7 @@ func (s *Session) writeMessage(a msgs.Area, orig *msgbase.Message) error {
 		return s.pause()
 	}
 
-	cs := a.DefaultCharset
+	cs := d.area.DefaultCharset
 	if cs == "" {
 		cs = cfg.MessageCharset
 	}
@@ -120,22 +188,34 @@ func (s *Session) writeMessage(a msgs.Area, orig *msgbase.Message) error {
 	if tear == "" {
 		tear = "avocado " + Version
 	}
-	o := compose.Outgoing{AreaID: a.ID, From: s.user.Name, To: to, Subject: subject, FromAddr: from,
+	o := compose.Outgoing{AreaID: d.area.ID, From: s.user.Name, To: d.to, Subject: d.subject, FromAddr: d.from,
 		Body: strings.Join(body, "\n") + "\n", Origin: origin, Charset: cs,
 		PID: "avocado " + Version, Tearline: tear}
-	if orig != nil {
-		o.Reply, o.ReplyToID = orig.MsgID, orig.ID
+	if d.orig != nil {
+		o.Reply, o.ReplyToID = d.orig.MsgID, d.orig.ID
 	}
-	m, err := s.sys.Msgs.Post(o, s.user.Name)
+	var m *msgbase.Message
+	if d.private {
+		o.ToAddr = d.from
+		m, err = s.sys.Msgs.PostPrivate(o, s.user.Name)
+	} else {
+		m, err = s.sys.Msgs.Post(o, s.user.Name)
+	}
 	if m == nil {
-		s.sys.Log.Printf("node %d: %s could not post in %s: %v", s.node.Num, s.user.Name, a.Tag, err)
+		s.sys.Log.Printf("node %d: %s could not write in %s: %v", s.node.Num, s.user.Name, d.area.Tag, err)
 		s.line("write.failed")
 		return s.pause()
 	}
 	if err != nil {
-		s.sys.Log.Printf("node %d: posted, but: %v", s.node.Num, err)
+		s.sys.Log.Printf("node %d: saved, but: %v", s.node.Num, err)
 	}
-	s.sys.Log.Printf("node %d: %s posted message %d in %s to %s", s.node.Num, s.user.Name, m.ID, a.Tag, to)
+	if d.private {
+		s.sys.Log.Printf("node %d: %s wrote private message %d to %s", s.node.Num, s.user.Name, m.ID, d.to)
+		s.sys.notify(d.to, s.user.Name)
+		s.line("private.saved", "name", d.to)
+		return s.pause()
+	}
+	s.sys.Log.Printf("node %d: %s posted message %d in %s to %s", s.node.Num, s.user.Name, m.ID, d.area.Tag, d.to)
 	s.sys.Toss.soon()
 	s.line("write.saved")
 	return s.pause()
@@ -395,4 +475,26 @@ func (s *Session) editLine(n int, start string, width int, commandsOnly bool) (t
 			return strings.TrimRight(string(buf[:cut]), " "), word, editLine, nil
 		}
 	}
+}
+
+// fromCaller says whether a letter was written by a caller of this BBS
+// (from one of the node's addresses, by a name that has an account), so
+// that a reply can be a private message.
+func (s *Session) fromCaller(m *msgbase.Message) bool {
+	from, err := ftn.ParseAddr(m.OrigAddr)
+	if err != nil {
+		return false
+	}
+	ours := false
+	for _, a := range s.sys.Cfg.Addresses {
+		if fa, err := ftn.ParseAddr(a); err == nil && fa == from {
+			ours = true
+		}
+	}
+	if !ours {
+		return false
+	}
+	h, _ := s.sys.Msgs.Decode(m, "")
+	_, err = s.sys.Users.ByName(strings.TrimSpace(h.From))
+	return err == nil
 }

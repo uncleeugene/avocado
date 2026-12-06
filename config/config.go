@@ -100,6 +100,9 @@ type Config struct {
 	// Areas are the area groups callers see. Default: one group with
 	// every area, read at new_user_level, written at validated_level.
 	Areas []AreaGroup `yaml:"areas"`
+	// PrivateLevel is the level needed to write private messages to
+	// other callers. Default: validated_level.
+	PrivateLevel int `yaml:"private_level"`
 	// Origin is the origin line's text in echomail; the address is
 	// added after it. Default: the BBS's name.
 	Origin string `yaml:"origin"`
@@ -304,6 +307,12 @@ func (c *Config) fill(dir string) error {
 		if l < 1 || l > 254 {
 			return fmt.Errorf("levels go from 1 to 254 (255 is the sysop's): %d", l)
 		}
+	}
+	if c.PrivateLevel == 0 {
+		c.PrivateLevel = c.ValidatedLevel
+	}
+	if c.PrivateLevel < 0 || c.PrivateLevel > 255 {
+		return fmt.Errorf("private_level: levels go from 0 to 255: %d", c.PrivateLevel)
 	}
 	if c.Areas == nil {
 		c.Areas = []AreaGroup{{Areas: []string{"*"}, Read: c.NewUserLevel, Write: c.ValidatedLevel}}

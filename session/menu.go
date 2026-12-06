@@ -115,6 +115,9 @@ func (s *Session) menus() error {
 		if err := s.timeWarning(); err != nil {
 			return err
 		}
+		for _, from := range s.node.takeNotes() {
+			s.say("\r\n\a" + s.tf("private.arrived", "name", from))
+		}
 		s.prompt = s.menuPrompt(m)
 		s.say("\r\n" + s.prompt)
 		it, err := s.pick(items)

@@ -304,6 +304,32 @@ func (b *Base) NewMsgID(addr string) (string, error) {
 // next toss to send. It counts as read for the writer, and moves their
 // last-read position past it when nothing before it is new to them.
 func (b *Base) Post(o compose.Outgoing, writer string) (*msgbase.Message, error) {
+	return b.post(o, writer, msgbase.LocalNew)
+}
+
+// PostPrivate stores a private message between callers: netmail from
+// and to the node's own address, as received mail, so that motoss never
+// sends it anywhere.
+func (b *Base) PostPrivate(o compose.Outgoing, writer string) (*msgbase.Message, error) {
+	o.Netmail = true
+	o.Attr |= compose.AttrPrivate
+	return b.post(o, writer, msgbase.Received)
+}
+
+// Netmail is the netmail area private messages go in: the first by tag.
+func (b *Base) Netmail() (Area, bool) {
+	areas, err := b.Areas("")
+	if err == nil {
+		for _, a := range areas {
+			if a.Kind == msgbase.Netmail {
+				return a, true
+			}
+		}
+	}
+	return Area{}, false
+}
+
+func (b *Base) post(o compose.Outgoing, writer string, state msgbase.State) (*msgbase.Message, error) {
 	if o.MsgID == "" {
 		id, err := b.NewMsgID(o.FromAddr.String())
 		if err != nil {
@@ -315,6 +341,7 @@ func (b *Base) Post(o compose.Outgoing, writer string) (*msgbase.Message, error)
 	if err != nil {
 		return nil, err
 	}
+	m.State = state
 	if err := b.base.Add(m); err != nil {
 		return nil, err
 	}

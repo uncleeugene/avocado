@@ -36,22 +36,27 @@ poke flag; posts within 20 seconds make one toss). New keys: `origin`,
 
 Left for 0.3:
 
-- **The full-screen editor** (on `feature/fse`, not merged yet): arrows,
+- **The full-screen editor** (merged 2026-12-06, PR #7): arrows,
   Home/End, PgUp/PgDn, Ins/overtype, paragraphs that re-wrap, Ctrl-Y,
   the quote window (Ctrl-Q), Ctrl-Z, the Esc menu with help; only what
   changed is redrawn. The editor choice in the settings (8), stored in
   `users.line_editor` (added to older databases at start).
-- **Private messages** between callers, and replies in the mailbox.
+- **Private messages** (on `feature/private`, not merged yet): W in the
+  mailbox, R on a letter from a caller; stored as received netmail from
+  and to the main address; the recipient, if online, is told at the next
+  menu; `private_level`. Replies to letters from outside the BBS wait for
+  netmail out.
 - **Netmail out**, premoderated: held in avocado's database, approved or
   rejected in the sysop menu; `moderate_netmail: false`.
-- **monode:** the new keys in node.reference.yaml.
+- **monode:** the new keys in node.reference.yaml (`origin`, `tearline`,
+  `template`, `quote_margin`, `mailer`, `poke`, `private_level`,
+  `telnet_proxy_protocol`).
 
 ## Telnet behind a proxy
 
-On `feature/proxy-protocol`, not merged yet: `telnet_proxy_protocol`
+Merged 2026-12-06 (PR #8): `telnet_proxy_protocol`
 reads the PROXY header (v1, v2) from `trusted_proxies`, so callers
-through nginx's stream module keep their own address. monode's
-node.reference.yaml needs the key.
+through nginx's stream module keep their own address.
 
 ## Later
 
