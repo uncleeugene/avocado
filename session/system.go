@@ -155,6 +155,32 @@ type node struct {
 	mu sync.Mutex
 	// hangUp ends the node's call (the sysop's disconnect).
 	hangUp func()
+	// privateFrom are the writers of private messages that came while
+	// the caller was online, to tell them at the menu.
+	privateFrom []string
+}
+
+// takeNotes returns the writers of private messages not told yet.
+func (n *node) takeNotes() []string {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	out := n.privateFrom
+	n.privateFrom = nil
+	return out
+}
+
+// notify tells a caller who is online (on every node they are on) that
+// from wrote them a private message.
+func (sys *System) notify(name, from string) {
+	sys.nodes.mu.Lock()
+	defer sys.nodes.mu.Unlock()
+	for _, n := range sys.nodes.nodes {
+		n.mu.Lock()
+		if strings.EqualFold(n.User, name) {
+			n.privateFrom = append(n.privateFrom, from)
+		}
+		n.mu.Unlock()
+	}
 }
 
 func (n *node) set(f func(*NodeInfo)) {

@@ -193,6 +193,7 @@ reader:
   reply_to: "replies to {n}"
   prompt: "|03N|07ext |03P|07rev |03A|07gain |03[ ]|07 thread |03M|07ark |03J|07ump |03Q|07uit"
   prompt_write: " |03R|07eply |03E|07nter"
+  prompt_private: " |03R|07eply |03E|07nter"
   prompt_scan: " |03S|07kip area"
   prompt_sysop: " |03K|07ludges"
   prompt_end: "|08: |15"
@@ -210,6 +211,8 @@ mailbox:
   new: new
   choose: "|11Letter number |08(|07Enter: the first new one, Q: back|08)|11: |15"
   choose_none: "|11Letter number |08(|07Enter: back|08)|11: |15"
+  write: "|07W writes to another caller. "
+  choose_empty: "|11W writes to another caller |08(|07Enter: back|08)|11: |15"
 
 scan:
   letters: "|07New letters in your mailbox: |15{n}|07."
@@ -247,6 +250,17 @@ editor:
   empty: "|12There is nothing to save yet.|07"
   full: "|12A message takes at most {n} lines. /S saves it.|07"
   abort: "|07Throw this message away?"
+
+private:
+  title: A private message
+  where: private
+  to: "|11To |08(|07a caller of this BBS|08)|11: |15"
+  no_user: "|12There is no {name} here.|07"
+  not_allowed: "|12You may not write private messages yet.|07"
+  unavailable: "|12Private messages need a netmail area and the node's address; the sysop has not set them up.|07"
+  saved: "|10Sent. {name} finds it in their mailbox.|07"
+  netmail_later: "|07This letter came from outside the BBS: replies by netmail come later."
+  arrived: "|14A private message from |15{name}|14 is in your mailbox.|07"
 
 fse:
   keys: "Ctrl-Z save  Esc menu  Ctrl-Q quote  Ctrl-Y delete line"

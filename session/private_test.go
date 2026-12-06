@@ -1,0 +1,120 @@
+package session
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/uncleeugene/motoss/msgbase"
+
+	"github.com/uncleeugene/ftnkit/compose"
+
+	"github.com/uncleeugene/avocado/users"
+)
+
+func logInAs(t *testing.T, c *caller, name string) {
+	t.Helper()
+	c.expect("Language:")
+	c.typeText("1")
+	c.expect("Your name")
+	c.typeText(name + "\r")
+	c.expect("Password:")
+	c.typeText("secret12\r")
+	c.expect("Press any key")
+	c.typeText(" ")
+}
+
+// Ann writes Bob a private message while he is online; he is told at his
+// next menu, reads it in his mailbox and replies. Letters from outside
+// the BBS cannot be answered this way yet.
+func TestPrivateMessages(t *testing.T) {
+	sys := withMail(t)
+	sys.Cfg.Address = "2:9999/1"
+	for _, n := range []string{"Ann Example", "Bob"} {
+		sys.Users.Create(&users.User{Name: n, Level: 20, Hotkeys: true, Pager: true, LineEditor: true}, "secret12")
+	}
+	bob := call(t, sys, "web")
+	logInAs(t, bob, "Bob")
+	bob.expect("Read them now?")
+	bob.typeText("n")
+	bob.expect("Your choice")
+
+	ann := call(t, sys, "web")
+	logInAs(t, ann, "Ann Example")
+	ann.expect("Read them now?")
+	ann.typeText("n")
+	ann.expect("Your choice")
+	ann.typeText("M")
+	ann.expect("W writes to another caller")
+	ann.typeText("w\r")
+	ann.expect("A private message")
+	ann.typeText("Nobody\r")
+	ann.expect("There is no Nobody here.")
+	ann.typeText("bob\r")
+	ann.expect("Subject:")
+	ann.typeText("Hi Bob\r")
+	ann.expect("/S saves")
+	ann.typeText("Coffee tomorrow?\r/s\r")
+	ann.expect("Sent. Bob finds it in their mailbox.")
+	ann.typeText(" ")
+	// A letter from outside: no private reply.
+	ann.expect("Letter number")
+	ann.typeText("1\r")
+	ann.expect("Netmail to Ann")
+	ann.typeText("r")
+	ann.expect("came from outside the BBS")
+	ann.typeText(" ")
+	ann.typeText("q")
+	ann.expect("Letter number")
+	ann.typeText("q\r")
+	ann.expect("Your choice")
+	ann.hangUp()
+
+	bob.typeText("W") // who is online, then back at the menu
+	bob.expect("Press any key")
+	bob.typeText(" ")
+	bob.expect("A private message from Ann Example is in your mailbox.")
+	bob.typeText("M")
+	bob.expect("Hi Bob")
+	bob.expect("Letter number")
+	bob.typeText("\r") // the first new one
+	bob.expect("Coffee tomorrow?")
+	bob.expect("Reply")
+	bob.typeText("r")
+	bob.expect("To (a caller of this BBS): Ann Example")
+	bob.typeText("\r")
+	bob.expect("Subject: Re: Hi Bob")
+	bob.typeText("\r")
+	bob.expect("(you type here)")
+	bob.typeText("Sure!\r/s\r")
+	bob.expect("Sent. Ann Example finds it")
+	bob.typeText(" ")
+	bob.typeText("q")
+	bob.expect("Letter number")
+	bob.typeText("q\r")
+	bob.hangUp()
+
+	net, _ := sys.Msgs.Netmail()
+	ids, _ := sys.Msgs.IDs(net.ID)
+	first, _ := sys.Msgs.Get(ids[len(ids)-2])
+	reply, _ := sys.Msgs.Get(ids[len(ids)-1])
+	for _, m := range []*msgbase.Message{first, reply} {
+		if m.State != msgbase.Received || m.OrigAddr != "2:9999/1" || m.DestAddr != "2:9999/1" || m.Attr&compose.AttrPrivate == 0 {
+			t.Errorf("stored: %+v", m)
+		}
+	}
+	if string(first.To) != "Bob" || string(reply.To) != "Ann Example" || reply.ReplyToID != first.ID {
+		t.Errorf("addressees %q %q, reply to %d", first.To, reply.To, reply.ReplyToID)
+	}
+	_, lines := sys.Msgs.Decode(reply, "")
+	var text []string
+	for _, l := range lines {
+		text = append(text, l.Text)
+	}
+	if body := strings.Join(text, "\n"); !strings.Contains(body, " AE> Coffee tomorrow?") || !strings.Contains(body, "Sure!") {
+		t.Errorf("reply:\n%s", body)
+	}
+	box, _ := sys.Msgs.Mailbox("Ann Example", "Ann Example", sys.Cfg.Addresses, false)
+	if l := box[len(box)-1]; !l.ToMe || l.Subject != "Re: Hi Bob" || l.Read {
+		t.Errorf("Ann's mailbox: %+v", l)
+	}
+}

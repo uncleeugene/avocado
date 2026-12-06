@@ -41,6 +41,12 @@ The design is in [docs/design.md](docs/design.md), the plan in
   raises its poke flag; posts close together make one toss.
 - Each caller's mailbox: netmail to their name at the node's addresses,
   and what they wrote.
+- Private messages between callers: W in the mailbox writes to another
+  caller by name, R in a letter from one answers it. They are stored in
+  the netmail area as received mail from and to the node's main address,
+  so motoss never sends them out; a caller who is online is told at their
+  next menu. `private_level` (default: validated_level) says who may
+  write them.
 - The new mail scan, offered at login: the caller's letters, then the
   areas with new messages.
 - The sysop menu (`*` in the main menu, level 255 only): the users, those

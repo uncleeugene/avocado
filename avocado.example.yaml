@@ -42,6 +42,10 @@ message_charset: CP866
 #     write: 20
 #     write_flags: F       # only those you give F may post to FidoNet
 
+# The level needed to write private messages to other callers.
+# Default: validated_level.
+# private_level: 20
+
 # Writing. The origin line's text (the address is added). Default: name.
 # origin: Jazz Station BBS, Bay Side
 # The tearline's text. Default: "avocado <version>".

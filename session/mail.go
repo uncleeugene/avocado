@@ -198,6 +198,7 @@ func (s *Session) reader(rd *reading) (stop bool, err error) {
 	if rd.area != nil {
 		writable, _ = s.canWrite(*rd.area)
 	}
+	private := rd.netmail && s.canPrivate()
 	var cur *msgbase.Message
 	for {
 		if show {
@@ -224,6 +225,9 @@ func (s *Session) reader(rd *reading) (stop bool, err error) {
 		prompt := s.tr("reader.prompt")
 		if writable {
 			prompt += s.tr("reader.prompt_write")
+		}
+		if private {
+			prompt += s.tr("reader.prompt_private")
 		}
 		if rd.scan {
 			prompt += s.tr("reader.prompt_scan")
@@ -274,6 +278,22 @@ func (s *Session) reader(rd *reading) (stop bool, err error) {
 			}
 		case 'A':
 		case 'R', 'E':
+			if private {
+				if c == 'E' {
+					err = s.writePrivate(nil)
+				} else if s.fromCaller(cur) {
+					err = s.writePrivate(cur)
+				} else {
+					s.out("\r\n")
+					s.line("private.netmail_later")
+					err = s.pause()
+				}
+				if err != nil {
+					return false, err
+				}
+				s.node.set(func(n *NodeInfo) { n.Doing = "Reading mail" })
+				continue
+			}
 			if !writable {
 				show = false
 				s.out("\r\x1b[K")
@@ -444,9 +464,20 @@ func (s *Session) mailbox() error {
 			return err
 		}
 		s.heading("mailbox.title")
+		write := s.canPrivate()
 		if len(box) == 0 {
 			s.line("mailbox.empty")
-			return s.pause()
+			if !write {
+				return s.pause()
+			}
+			choice, err := s.ask("\r\n"+s.tr("mailbox.choose_empty"), inputOpts{max: 6})
+			if err != nil || !strings.EqualFold(choice, "w") {
+				return err
+			}
+			if err := s.writePrivate(nil); err != nil {
+				return err
+			}
+			continue
 		}
 		cols, _ := s.t.Size()
 		subjW := max(cols-1-5-2-24-1-6-1-4, 10)
@@ -480,9 +511,18 @@ func (s *Session) mailbox() error {
 		if firstNew >= 0 {
 			prompt = s.tr("mailbox.choose")
 		}
+		if write {
+			prompt = s.tr("mailbox.write") + prompt
+		}
 		choice, err := s.ask("\r\n"+prompt, inputOpts{max: 6})
 		if err != nil || strings.EqualFold(choice, "q") {
 			return err
+		}
+		if write && strings.EqualFold(choice, "w") {
+			if err := s.writePrivate(nil); err != nil {
+				return err
+			}
+			continue
 		}
 		pos := firstNew
 		if choice != "" {
