@@ -7,11 +7,11 @@ milestones. Other programs of the suite keep their own TODO.
 
 Needs, in other repos:
 
-- **The shared module** (working name `ftnkit`, a new repository):
-  moread's `charset`, `compose` and `mailer` packages, released; moread
-  imports them from there (moread's TODO). The message base library
-  (`ftn`, `msgbase`, `sqlitebase`, `nodelist` from motoss) may follow
-  later, as its own piece of work.
+- **The shared module:** [ftnkit](https://github.com/uncleeugene/ftnkit)
+  is up with moread's `charset`, `compose` and `mailer` (2026-12-06);
+  moread's switch to it is PR #5 there. avocado imports it from 0.2 on.
+  The message base library (`ftn`, `msgbase`, `sqlitebase`, `nodelist`
+  from motoss) may follow later, as its own piece of work.
 - **`bbs` in `node.yaml`:** added to motoss's node configuration spec,
   and accepted (ignored) by momail, motoss and moread, each released,
   before a `node.yaml` with it loads anywhere (their TODOs).
