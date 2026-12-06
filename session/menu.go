@@ -111,12 +111,14 @@ func (s *Session) menus() error {
 			if err := s.drawMenu(m, items); err != nil {
 				return err
 			}
+			s.drawnIn = s.t.Charset()
 		}
 		s.node.set(func(n *NodeInfo) { n.Doing = "In menus" })
 		if err := s.timeWarning(); err != nil {
 			return err
 		}
-		s.say("\r\n" + s.expand(s.prompt(m)))
+		s.prompt = s.menuPrompt(m)
+		s.say("\r\n" + s.prompt)
 		it, err := s.pick(items)
 		if err != nil {
 			return err
@@ -132,7 +134,7 @@ func (s *Session) menus() error {
 	}
 }
 
-func (s *Session) prompt(m *theme.Menu) string {
+func (s *Session) menuPrompt(m *theme.Menu) string {
 	if m.Prompt != "" {
 		return s.tr(m.Prompt)
 	}
@@ -199,6 +201,9 @@ func (s *Session) pick(items []theme.Item) (*theme.Item, error) {
 	}
 	if !s.user.Hotkeys {
 		text, err := s.input(inputOpts{max: 10})
+		if s.t.Charset() != s.drawnIn { // changed with Ctrl-E: the menu again
+			return nil, err
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -210,7 +215,7 @@ func (s *Session) pick(items []theme.Item) (*theme.Item, error) {
 			return nil, err
 		}
 		switch k.Kind {
-		case term.KeyEnter:
+		case term.KeyEnter, term.KeyRedraw:
 			s.out("\r\n")
 			return nil, nil
 		case term.KeyEsc:

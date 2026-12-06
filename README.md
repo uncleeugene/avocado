@@ -11,8 +11,10 @@ The design is in [docs/design.md](docs/design.md), the plan in
 ## What it does
 
 - Telnet with option negotiation (echo, window size, terminal type) and
-  a cursor probe that guesses UTF-8 or a code page; callers can pick
-  UTF-8, CP437, CP866 or plain ASCII.
+  a cursor probe that guesses UTF-8 or a code page; callers pick UTF-8,
+  CP437, CP866 or plain ASCII from samples shown in each, and Ctrl-E at
+  any prompt asks again. SyncTERM gets its CP866 font when it picks
+  CP866.
 - A browser terminal: a canvas drawn from the IBM VGA fonts, the VGA
   palette, an optional modem speed, dialing noise and a CRT look.
 - English and Russian, chosen by each caller.

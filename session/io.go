@@ -39,6 +39,13 @@ type Session struct {
 	// cterm: the caller's terminal is SyncTERM's CTerm, which can switch
 	// fonts (CP866 for Russian).
 	cterm bool
+	// choosing: the charset question is on; Ctrl-E does not ask it again.
+	choosing bool
+	// prompt is the question input is answering, shown again after a
+	// charset change.
+	prompt string
+	// drawnIn is the charset the menu on the screen was drawn in.
+	drawnIn term.Charset
 }
 
 func (s *Session) th() *theme.Theme { return s.sys.Theme() }
@@ -69,8 +76,16 @@ func (s *Session) key() (term.Key, error) {
 		}
 		k, err := s.t.ReadKey(deadline)
 		if err == nil {
-			if k.Kind == term.KeyCPR { // a late answer to the probe
+			if k.Kind == term.KeyCPR || k.Kind == term.KeyDA { // late answers to the probe
 				continue
+			}
+			// Ctrl-E, at any prompt: the charset question again, for a
+			// telnet caller who cannot read the screen.
+			if k.Kind == term.KeyCtrl && k.Rune == 'e' && s.t.Via == "telnet" && !s.choosing {
+				if err := s.changeCharset(); err != nil {
+					return k, err
+				}
+				return term.Key{Kind: term.KeyRedraw}, nil
 			}
 			return k, nil
 		}
@@ -292,6 +307,13 @@ func (s *Session) input(o inputOpts) (string, error) {
 		case term.KeyEnter:
 			s.out("\r\n")
 			return strings.TrimSpace(string(buf)), nil
+		case term.KeyRedraw:
+			s.say("\r\n" + s.prompt)
+			if o.mask {
+				s.out(strings.Repeat("*", len(buf)))
+			} else {
+				s.out(string(buf))
+			}
 		case term.KeyBackspace, term.KeyLeft, term.KeyDelete:
 			if len(buf) > 0 {
 				buf = buf[:len(buf)-1]
@@ -320,6 +342,8 @@ func (s *Session) input(o inputOpts) (string, error) {
 // ask writes a prompt and reads a line.
 func (s *Session) ask(prompt string, o inputOpts) (string, error) {
 	s.say(prompt)
+	s.prompt = prompt
+	defer func() { s.prompt = "" }()
 	return s.input(o)
 }
 
@@ -337,6 +361,10 @@ func (s *Session) yesNo(prompt string, def bool) (bool, error) {
 		k, err := s.key()
 		if err != nil {
 			return false, err
+		}
+		if k.Kind == term.KeyRedraw {
+			s.say("\r\n" + prompt + " |08(" + hint + ")|07 ")
+			continue
 		}
 		if k.Kind == term.KeyEnter {
 			s.say(map[bool]string{true: s.tr("yes"), false: s.tr("no")}[def] + "\r\n")
@@ -430,6 +458,8 @@ func (s *Session) more() (more, stop bool, err error) {
 			return false, false, err
 		}
 		switch {
+		case k.Kind == term.KeyRedraw:
+			s.say("\r\n" + s.tr("more"))
 		case k.Kind == term.KeyEnter:
 			return true, false, nil
 		case k.Kind == term.KeyEsc:
