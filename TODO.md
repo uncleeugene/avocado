@@ -35,6 +35,9 @@ Design, Section 12: file areas, ZModem, chat, SSH, doors, QWK.
 
 ### 0.1: the two terminals
 
+Merged 2026-12-06 (PR #1); not released yet.
+
+
 - `term`: keys, charsets (UTF-8, CP437, CP866, ASCII with
   transliteration), line input.
 - `telnet`: option negotiation and the charset probe.
