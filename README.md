@@ -68,6 +68,44 @@ terminal on http://localhost:8070.
 Without `message_base` there are no message areas; everything else
 works.
 
+### Behind a proxy
+
+avocado limits sessions per address, locks out addresses after wrong
+passwords, and bans addresses, so it needs to see each caller's own
+address, not the proxy's. Put the proxy's address in `trusted_proxies`.
+
+The browser terminal reads `X-Forwarded-For`; give nginx the WebSocket
+headers and a read timeout longer than `idle_minutes`:
+
+```nginx
+location / {
+    proxy_pass http://10.0.0.2:8070;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_read_timeout 1h;
+}
+```
+
+and set `web_origins` to the public `https://` name. Telnet reads the
+PROXY protocol (v1 and v2) with `telnet_proxy_protocol: true`:
+
+```nginx
+stream {
+    server {
+        listen 23;
+        proxy_pass 10.0.0.2:2323;
+        proxy_protocol on;
+    }
+}
+```
+
+Plain port forwarding with SNAT/MASQUERADE hides the callers: they all
+seem to come from the proxy, and share one `per_address` limit and one
+lock-out.
+
 On the first start avocado writes a setup code in its log. Call in, log
 in with the sysop's name from the configuration, and give the code to
 make the sysop's account.

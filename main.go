@@ -112,7 +112,8 @@ func run(path string, lg *log.Logger) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := telnet.Serve(ctx, ln, sys.Handle); err != nil {
+			if err := telnet.Serve(ctx, ln, telnet.Options{ProxyProtocol: cfg.TelnetProxyProtocol,
+				Trusted: cfg.ProxyNets(), Logf: lg.Printf}, sys.Handle); err != nil {
 				errs <- fmt.Errorf("telnet: %w", err)
 			}
 		}()

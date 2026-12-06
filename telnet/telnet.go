@@ -33,9 +33,19 @@ const (
 	ttypeSend = 1
 )
 
+// Options are how Serve takes callers.
+type Options struct {
+	// ProxyProtocol reads a PROXY header (v1 or v2) on connections from
+	// Trusted, and takes the caller's address from it.
+	ProxyProtocol bool
+	Trusted       []*net.IPNet
+	// Logf logs what goes wrong with a connection; nil: nothing.
+	Logf func(string, ...any)
+}
+
 // Serve accepts callers on ln until ctx ends, and runs handle for each in
 // its own goroutine.
-func Serve(ctx context.Context, ln net.Listener, handle func(*term.Term)) error {
+func Serve(ctx context.Context, ln net.Listener, o Options, handle func(*term.Term)) error {
 	go func() {
 		<-ctx.Done()
 		ln.Close()
@@ -53,6 +63,18 @@ func Serve(ctx context.Context, ln net.Listener, handle func(*term.Term)) error 
 			return err
 		}
 		go func() {
+			if o.ProxyProtocol && trusted(c, o.Trusted) {
+				from := c.RemoteAddr()
+				pc, err := readProxyHeader(c)
+				if err != nil {
+					if o.Logf != nil {
+						o.Logf("telnet from %s: %v", from, err)
+					}
+					c.Close()
+					return
+				}
+				c = pc
+			}
 			t := Open(c)
 			defer t.Close()
 			handle(t)

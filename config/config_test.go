@@ -70,6 +70,7 @@ bbs:
   name: Test BBS
   data_dir: bbs
   mailer: {url: "http://momail:8081/"}
+  telnet_proxy_protocol: true
   areas:
     - {name: Local, areas: [LOCAL.*], read: 10, write: 10}
     - {name: Echoes, areas: ["*"], read: 20, write: 20}
@@ -86,6 +87,9 @@ bbs:
 	}
 	if c.Mailer != (Mailer{URL: "http://momail:8081", Token: "tok"}) || c.Poke != filepath.Join(dir, "flags", "moread.poke") {
 		t.Errorf("toss: %+v %q", c.Mailer, c.Poke)
+	}
+	if !c.TelnetProxyProtocol {
+		t.Error("telnet_proxy_protocol")
 	}
 	if c.Origin != "" || *c.QuoteMargin != 72 {
 		t.Errorf("origin %q, margin %d", c.Origin, *c.QuoteMargin)
