@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>avocado</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+    <div id="screen">
+        <canvas id="term" width="640" height="400" aria-label="Terminal"></canvas>
+        <div id="sel"></div>
+        <div id="scan"></div>
+    </div>
+</main>
+<textarea id="kbd" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Keyboard"></textarea>
+<div id="keys" aria-label="Extra keys">
+    <button type="button" data-send="\u001b">Esc</button>
+    <button type="button" data-send="\t">Tab</button>
+    <button type="button" data-send="\u001b[D">←</button>
+    <button type="button" data-send="\u001b[A">↑</button>
+    <button type="button" data-send="\u001b[B">↓</button>
+    <button type="button" data-send="\u001b[C">→</button>
+    <button type="button" data-send="\b">⌫</button>
+    <button type="button" data-send="\r">Enter</button>
+</div>
+<div id="bar">
+    <button type="button" id="call">Call</button>
+    <span id="status">Offline</span>
+    <span class="spacer"></span>
+    <label>Speed
+        <select id="speed">
+            <option value="0">unlimited</option>
+            <option value="2400">2400</option>
+            <option value="9600">9600</option>
+            <option value="14400">14400</option>
+            <option value="28800">28800</option>
+            <option value="33600">33600</option>
+        </select>
+    </label>
+    <label>Font
+        <select id="font">
+            <option value="vga8x16">VGA 8×16</option>
+            <option value="vga9x16">VGA 9×16</option>
+        </select>
+    </label>
+    <label><input type="checkbox" id="dial"> Dial</label>
+    <label><input type="checkbox" id="crtfx"> CRT</label>
+    <button type="button" id="about-btn">About</button>
+</div>
+<dialog id="about">
+    <h1>avocado</h1>
+    <p>A bulletin board system for FidoNet nodes. This page is a terminal: type as you would in one.</p>
+    <p id="credit"></p>
+    <p>The font is used under the <a href="fonts/LICENSE.txt">Creative Commons Attribution-ShareAlike 4.0</a> licence; the glyph tables made from it are shared under the same licence. Original fonts: <a href="https://int10h.org/oldschool-pc-fonts/" rel="noreferrer">int10h.org</a>.</p>
+    <button type="button" id="about-close">Close</button>
+</dialog>
+<script src="term.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

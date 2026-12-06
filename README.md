@@ -2,7 +2,68 @@
 
 A bulletin board system for the FidoNet node suite (momail, motoss,
 moread): callers reach it by telnet or in a web browser, on a terminal
-drawn the old way, and read and write the node's echomail and netmail.
+drawn the old way, and (from 0.2) read and write the node's echomail and
+netmail.
 
-Early days: nothing is built yet. The design is in
-[docs/design.md](docs/design.md).
+The design is in [docs/design.md](docs/design.md), the plan in
+[TODO.md](TODO.md).
+
+## What 0.1 does
+
+- Telnet with option negotiation (echo, window size, terminal type) and
+  a cursor probe that guesses UTF-8 or a code page; callers can pick
+  UTF-8, CP437, CP866 or plain ASCII.
+- A browser terminal: a canvas drawn from the IBM VGA fonts, the VGA
+  palette, an optional modem speed, dialing noise and a CRT look.
+- English and Russian, chosen by each caller.
+- The sysop's account, made on the first call with a setup code from the
+  log; signing up with handles (or real names); logging in, with
+  lock-outs after wrong passwords.
+- Levels with minutes per day and per call, an idle timeout, nodes and a
+  limit per address.
+- Who is online, last callers, the user list, system info and the
+  caller's settings.
+- Themes: ANSI screens, YAML menus and texts, over the built-in ones.
+
+## Running it
+
+```sh
+go build -o avocado .
+cp avocado.example.yaml avocado.yaml   # set name and sysop
+./avocado
+```
+
+It finds its configuration with `-c`, then `$AVOCADO_CONFIG`, then
+`avocado.yaml`. By default telnet listens on port 2323 and the browser
+terminal on http://localhost:8070.
+
+On the first start avocado writes a setup code in its log. Call in, log
+in with the sysop's name from the configuration, and give the code to
+make the sysop's account.
+
+`kill -HUP` reloads the theme.
+
+## Themes
+
+`theme:` names a folder laid over the built-in theme
+([theme/default](theme/default)): anything there replaces the built-in
+file of the same name.
+
+- `screens/NAME.ANS` (or `.ASC`), optionally in `screens/ru/` for one
+  language. CP437 unless SAUCE or `theme.yaml` says otherwise; UTF-8
+  files work too.
+- `menus/NAME.yaml`: items with keys, texts, actions, levels and flags.
+- `lang/LANG.yaml`: the texts.
+
+Texts and screens take pipe colours `|00`-`|23` and macros such as
+`@USER@`, `@TIMELEFT@`, `@USER:20@` (padded), `@T:key@` (a text),
+`@PAUSE@` and `@CLS@`.
+
+## Credits
+
+The browser terminal's fonts are made from the PxPlus IBM VGA fonts of
+[The Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/)
+by VileR, licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); see
+[web/static/fonts/LICENSE.txt](web/static/fonts/LICENSE.txt).
+`tools/mkfont` turns the TTF files into the glyph tables.

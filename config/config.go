@@ -1,0 +1,284 @@
+// Package config reads avocado.yaml.
+//
+// (In 0.2 the same settings will also come from the bbs section of the
+// suite's node.yaml.)
+package config
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+
+	"github.com/uncleeugene/avocado/term"
+)
+
+// Level is what callers of one level may do.
+type Level struct {
+	// MinutesPerDay is their time per day; 0: no limit.
+	MinutesPerDay int `yaml:"minutes_per_day"`
+	// MinutesPerCall is their time per call; 0: no limit but the day's.
+	MinutesPerCall int `yaml:"minutes_per_call"`
+}
+
+// Config is avocado's configuration.
+type Config struct {
+	// Name is the BBS's name. Default: "avocado BBS".
+	Name string `yaml:"name"`
+	// Sysop is the sysop's name: the account made with the setup code.
+	Sysop string `yaml:"sysop"`
+	// Location is where the BBS is, for screens.
+	Location string `yaml:"location"`
+	// Address is the node's FidoNet address, for screens.
+	Address string `yaml:"address"`
+
+	// TelnetListen is the telnet address; "off" turns telnet off.
+	// Default: :2323.
+	TelnetListen string `yaml:"telnet_listen"`
+	// WebListen is the browser terminal's address; "off" turns it off.
+	// Default: :8070.
+	WebListen string `yaml:"web_listen"`
+	// WebOrigins are other origins (scheme://host[:port]) the browser
+	// terminal may be opened from, behind a reverse proxy with another
+	// name. The page's own origin is always allowed.
+	WebOrigins []string `yaml:"web_origins"`
+	// TrustedProxies are the reverse proxies (addresses or ranges) whose
+	// X-Forwarded-For gives the caller's address. Default: this machine.
+	TrustedProxies []string `yaml:"trusted_proxies"`
+
+	// DataDir holds users.sqlite. Default: ./data.
+	DataDir string `yaml:"data_dir"`
+	// Theme is the sysop's theme folder: screens, menus and texts there
+	// win over the built-in ones. Default: the built-in theme only.
+	Theme string `yaml:"theme"`
+	// Language is the default language. Default: en.
+	Language string `yaml:"language"`
+	// Charset is the default charset offered to telnet callers when the
+	// terminal does not say. Default: CP437.
+	Charset string `yaml:"charset"`
+
+	// MaxNodes is how many callers at once. Default: 8.
+	MaxNodes int `yaml:"max_nodes"`
+	// PerAddress is how many sessions from one address at once. Default: 2.
+	PerAddress int `yaml:"per_address"`
+	// IdleMinutes logs off a caller who pressed nothing that long.
+	// Default: 5.
+	IdleMinutes int `yaml:"idle_minutes"`
+
+	// RealNames asks new callers for a first and last name instead of a
+	// handle. Default: false.
+	RealNames bool `yaml:"real_names"`
+	// Validate is "sysop" (new callers wait at new_user_level until the
+	// sysop raises them) or "none" (they get validated_level at once).
+	// Default: sysop.
+	Validate       string `yaml:"validate"`
+	NewUserLevel   int    `yaml:"new_user_level"`
+	ValidatedLevel int    `yaml:"validated_level"`
+	// Levels are the time limits per level; a level not listed has those
+	// of the next lower one listed.
+	Levels map[int]Level `yaml:"levels"`
+
+	// BannedNames may not sign up or log in (* and ? wildcards, any case).
+	BannedNames []string `yaml:"banned_names"`
+	// BannedAddresses may not connect: addresses or CIDR ranges.
+	BannedAddresses []string `yaml:"banned_addresses"`
+
+	bannedNets []*net.IPNet
+	proxyNets  []*net.IPNet
+	path       string
+}
+
+// Load reads the file and fills in the defaults.
+func Load(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	c := &Config{}
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(c); err != nil && !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	c.path = path
+	if err := c.fill(filepath.Dir(path)); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return c, nil
+}
+
+// Default is the configuration with nothing set, for tests.
+func Default() *Config {
+	c := &Config{}
+	if err := c.fill("."); err != nil {
+		panic(err)
+	}
+	return c
+}
+
+func (c *Config) fill(dir string) error {
+	if c.Name == "" {
+		c.Name = "avocado BBS"
+	}
+	if c.Sysop == "" {
+		c.Sysop = "Sysop"
+	}
+	switch c.TelnetListen {
+	case "":
+		c.TelnetListen = ":2323"
+	case "off":
+		c.TelnetListen = ""
+	}
+	switch c.WebListen {
+	case "":
+		c.WebListen = ":8070"
+	case "off":
+		c.WebListen = ""
+	}
+	if c.DataDir == "" {
+		c.DataDir = "data"
+	}
+	if !filepath.IsAbs(c.DataDir) {
+		c.DataDir = filepath.Join(dir, c.DataDir)
+	}
+	if c.Theme != "" && !filepath.IsAbs(c.Theme) {
+		c.Theme = filepath.Join(dir, c.Theme)
+	}
+	if c.Language == "" {
+		c.Language = "en"
+	}
+	if c.Charset == "" {
+		c.Charset = "CP437"
+	}
+	if _, ok := term.ParseCharset(c.Charset); !ok {
+		return fmt.Errorf("charset: %q is not UTF-8, CP437, CP866 or ASCII", c.Charset)
+	}
+	if c.MaxNodes == 0 {
+		c.MaxNodes = 8
+	}
+	if c.PerAddress == 0 {
+		c.PerAddress = 2
+	}
+	if c.IdleMinutes == 0 {
+		c.IdleMinutes = 5
+	}
+	switch c.Validate {
+	case "":
+		c.Validate = "sysop"
+	case "sysop", "none":
+	default:
+		return fmt.Errorf("validate: %q is not sysop or none", c.Validate)
+	}
+	if c.NewUserLevel == 0 {
+		c.NewUserLevel = 10
+	}
+	if c.ValidatedLevel == 0 {
+		c.ValidatedLevel = 20
+	}
+	for _, l := range []int{c.NewUserLevel, c.ValidatedLevel} {
+		if l < 1 || l > 254 {
+			return fmt.Errorf("levels go from 1 to 254 (255 is the sysop's): %d", l)
+		}
+	}
+	if c.Levels == nil {
+		c.Levels = map[int]Level{
+			10:  {MinutesPerDay: 60},
+			20:  {MinutesPerDay: 120},
+			100: {},
+		}
+	}
+	var err error
+	if c.bannedNets, err = nets("banned_addresses", c.BannedAddresses); err != nil {
+		return err
+	}
+	if c.TrustedProxies == nil {
+		c.TrustedProxies = []string{"127.0.0.0/8", "::1"}
+	}
+	if c.proxyNets, err = nets("trusted_proxies", c.TrustedProxies); err != nil {
+		return err
+	}
+	return nil
+}
+
+// nets reads addresses and CIDR ranges.
+func nets(key string, list []string) ([]*net.IPNet, error) {
+	var out []*net.IPNet
+	for _, a := range list {
+		s := a
+		if !strings.Contains(s, "/") {
+			if ip := net.ParseIP(s); ip != nil && ip.To4() != nil {
+				s += "/32"
+			} else {
+				s += "/128"
+			}
+		}
+		_, n, err := net.ParseCIDR(s)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %q is not an address or range", key, a)
+		}
+		out = append(out, n)
+	}
+	return out, nil
+}
+
+// ProxyNets are the trusted proxies' networks.
+func (c *Config) ProxyNets() []*net.IPNet { return c.proxyNets }
+
+// LevelOf is the limits of a level: those listed for it, else of the next
+// lower level listed. The sysop (255) has no limits.
+func (c *Config) LevelOf(level int) Level {
+	if level >= 255 {
+		return Level{}
+	}
+	keys := make([]int, 0, len(c.Levels))
+	for k := range c.Levels {
+		keys = append(keys, k)
+	}
+	sort.Sort(sort.Reverse(sort.IntSlice(keys)))
+	for _, k := range keys {
+		if k <= level {
+			return c.Levels[k]
+		}
+	}
+	return Level{}
+}
+
+// AddressBanned reports whether an address may not connect.
+func (c *Config) AddressBanned(addr string) bool {
+	ip := net.ParseIP(addr)
+	if ip == nil {
+		return false
+	}
+	for _, n := range c.bannedNets {
+		if n.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+// NameBanned reports whether a name may not be used.
+func (c *Config) NameBanned(name string) bool {
+	for _, p := range c.BannedNames {
+		if ok, _ := filepath.Match(strings.ToLower(p), strings.ToLower(name)); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// DefaultCharset is the charset offered first to telnet callers.
+func (c *Config) DefaultCharset() term.Charset {
+	cs, _ := term.ParseCharset(c.Charset)
+	return cs
+}
+
+// Path is the file the configuration came from.
+func (c *Config) Path() string { return c.path }

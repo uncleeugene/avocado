@@ -1,0 +1,153 @@
+# English texts. Colours are pipe codes: |00-|15 the foreground (|07 grey,
+# |15 white, |10 green, |11 cyan, |14 yellow, |12 red, |08 dark grey),
+# |16-|23 the background. {name} is filled in by avocado.
+
+language:
+  name: English
+  choose: "Language:"
+
+format:
+  date: "Jan 2, 2006"
+  date_short: "Jan 02"
+
+yes: "Yes"
+no: "No"
+key:
+  yes: "Y"
+  no: "N"
+on: "on"
+off: "off"
+never: never
+unlimited: "∞"
+pause: "|08[|07Press any key|08]|07"
+more: "|08[|07More? |15Y|07es, |15n|07o, |15=|07 non-stop|08]|07"
+goodbye: "|10Thanks for calling. Goodbye!|07"
+
+idle:
+  warning: "|14Are you still there? Press a key, or you will be logged off in a minute.|07"
+  bye: "|12You have been idle too long. Goodbye!|07"
+time:
+  warning: "|14You have {minutes} minute(s) left.|07"
+  up: "|12Your time is up for today. Please call again tomorrow!|07"
+
+login:
+  name: "|11Your name |08(|07or |15NEW|07 to sign up|08)|11: |15"
+  new_word: NEW
+  password: "|11Password: |15"
+  unknown: "|07There is no user named |15{name}|07. Sign up with this name?"
+  wrong: "|12Wrong password.|07"
+  user_locked: "|12This account is locked for a while after wrong passwords. Please try later.|07"
+  address_locked: "|12Too many wrong passwords from your address. Please try later.|07"
+  closed: "|12This account is closed.|07"
+  online: "|12You are already online, on node {node}.|07"
+
+signup:
+  handle: "|11The name you want to use here: |15"
+  first: "|11First name: |15"
+  last: "|11Last name: |15"
+  location: "|11Where are you |08(|07city, country|08)|11: |15"
+  password: "|11A password |08(|07at least 6 characters|08)|11: |15"
+  password_again: "|11The password again: |15"
+  password_short: "|12At least 6 characters, please.|07"
+  password_differs: "|12The two were not the same. Again, please.|07"
+  confirm: "|07Make the account |15{name}|07?"
+  taken: "|12That name is taken.|07"
+  bad_length: "|12A name has 2 to 30 characters.|07"
+  bad_chars: "|12Letters, digits, spaces and . _ - ' only, please.|07"
+  full_name: "|12Your first and last name, please.|07"
+  not_allowed: "|12That name cannot be used.|07"
+  welcome: "|10Welcome, {name}!|07"
+
+newuser:
+  waiting: "|07Your account waits for the sysop to look at it. Until then you can look around."
+
+setup:
+  intro: "|14This is the sysop's account, and it does not exist yet.|07"
+  code: "|11The setup code from avocado's log: |15"
+  wrong: "|12That is not the setup code.|07"
+  done: "|10The sysop's account is ready. Welcome home!|07"
+
+menu:
+  prompt: "|08[|11@TIMELEFT@|08 min] |07Your choice: |15"
+  main:
+    title: Main menu
+    who: Who is online
+    last: Last callers
+    users: User list
+    info: About this BBS
+    settings: Your settings
+    logoff: Goodbye (log off)
+
+logoff:
+  confirm: "|07Log off now?"
+
+who:
+  title: Who is online
+  node: Node
+  user: User
+  location: From
+  doing: Doing
+  logging_in: (logging in)
+doing:
+  Logging in: logging in
+  Signing up: signing up
+  Logged in: just arrived
+  In menus: in the menus
+  Who is online: looking who is online
+  Last callers: reading the last callers
+  User list: reading the user list
+  System info: reading about the BBS
+  Settings: changing their settings
+
+last:
+  title: Last callers
+  when: When
+  new: new!
+  none: Nobody yet.
+
+users:
+  title: Users
+  last_call: Last call
+  count: "{n} user(s)."
+
+info:
+  title: About this BBS
+  name: Name
+  sysop: Sysop
+  location: Location
+  address: FidoNet address
+  software: Software
+  nodes: Nodes
+  users: Users
+  uptime: Up for
+
+settings:
+  title: Your settings
+  charset: Character set
+  browser: the browser
+  language: Language
+  rows: Screen height
+  rows_terminal: what the terminal says
+  rows_ask: "|11Lines on your screen |08(|070 = what the terminal says|08)|11: |15"
+  hotkeys: One-key menus
+  pager: "\"More?\" on long pages"
+  location: Location
+  password: Password
+  back: Back
+  password_old: "|11Your password now: |15"
+  password_changed: "|10Password changed.|07"
+
+welcome:
+  sysop: "Sysop"
+  node: "Node"
+  new_users: "New here? Type |15NEW|07 as your name."
+logon:
+  hello: "Hello, |15@USER@|07!"
+  calls: "This is call number |15@CALLS@|07. Your last call: |15@LASTCALL@|07."
+  no_last_call: "none, welcome!"
+  time: "You have |15@TIMELEFT@|07 minutes today."
+newuser_screen:
+  title: "Signing up"
+  text1: "Choose a name for this BBS. Messages you write later show it."
+  text2: "Your password is kept as a hash; the sysop cannot read it."
+  text3: "Telnet sends what you type in the clear: use a password of its own."
