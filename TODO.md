@@ -10,7 +10,8 @@ section), area groups with read levels, the area list, the reader,
 last-read per caller, the mailbox, the new mail scan (also at login), new
 callers starting at the newest messages; the charset choice shown in each
 charset, and SyncTERM's CP866 font; Ctrl-E at any prompt asks the charset
-again (on `feature/charset-key`, not merged yet). monode's node.reference.yaml has the
+again (PR #3); the sysop menu: the user editor and disconnecting a node
+(PR #4). monode's node.reference.yaml has the
 new keys, and avocado loads it.
 
 Left for 0.2:
@@ -18,16 +19,15 @@ Left for 0.2:
 - **monode:** a third container, telnet published as `23:2323`, the web
   terminal on `127.0.0.1:8070` (monode's TODO). Needs the repository to
   be fetchable: public, or built another way.
-- **Sysop menu (on `feature/sysop-menu`, not merged yet):** the user
-  editor and disconnecting a node.
-- **Flags on area groups** (`flags: P`), so access can follow a flag as
-  well as a level.
+- **Flags on area groups (on `feature/area-flags`, not merged yet):**
+  `flags` to see a group, `write_flags` to write in it (from 0.3).
 - **Try it** on a real base, by hand in SyncTERM, PuTTY, plain telnet and
   a CP866 terminal.
 
 ## 0.3: writing
 
-The full-screen and line editors, replies and new messages, private
+Enforce the groups' `write` level and `write_flags`, and motoss's
+read-only areas. The full-screen and line editors, replies and new messages, private
 messages between callers, premoderated netmail (the sysop menu's
 approve/reject), the toss after posting.
 

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/uncleeugene/avocado/config"
 	"github.com/uncleeugene/avocado/internal/testbase"
 	"github.com/uncleeugene/avocado/msgs"
 	"github.com/uncleeugene/avocado/users"
@@ -149,4 +150,32 @@ func TestNewCallerAndNoBase(t *testing.T) {
 	c.typeText("A")
 	c.expect("no message areas")
 	c.hangUp()
+}
+
+// A group with flags is shown only to callers who have them.
+func TestAreaFlags(t *testing.T) {
+	sys := withMail(t)
+	sys.Cfg.Areas = []config.AreaGroup{
+		{Name: "Local", Areas: []string{"LOCAL.*"}, Read: 10},
+		{Name: "Echoes", Areas: []string{"*"}, Read: 10, Flags: "E"},
+	}
+	s := &Session{sys: sys, user: &users.User{Name: "Ann Example", Level: 20}}
+	tags := func() string {
+		areas, err := s.visibleAreas()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, a := range areas {
+			out = append(out, a.Tag)
+		}
+		return strings.Join(out, ",")
+	}
+	if got := tags(); got != "LOCAL.CHAT" {
+		t.Errorf("without the flag: %s", got)
+	}
+	s.user.Flags = "EX"
+	if got := tags(); got != "LOCAL.CHAT,TEST.ECHO" {
+		t.Errorf("with the flag: %s", got)
+	}
 }
