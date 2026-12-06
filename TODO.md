@@ -5,24 +5,20 @@ milestones. Other programs of the suite keep their own TODO.
 
 ## 0.2: reading
 
-Built on `feature/0.2` (2026-12-06), not merged or released yet:
-`node.yaml` (the `bbs` section), area groups with read levels, the area
-list, the reader, last-read per caller, the mailbox, the new mail scan
-(also at login), new callers starting at the newest messages.
+Merged 2026-12-06 (PR #2), not released yet: `node.yaml` (the `bbs`
+section), area groups with read levels, the area list, the reader,
+last-read per caller, the mailbox, the new mail scan (also at login), new
+callers starting at the newest messages; the charset choice shown in each
+charset, and SyncTERM's CP866 font. monode's node.reference.yaml has the
+new keys, and avocado loads it.
 
 Left for 0.2:
 
 - **monode:** a third container, telnet published as `23:2323`, the web
   terminal on `127.0.0.1:8070` (monode's TODO). Needs the repository to
   be fetchable: public, or built another way.
-- **monode's node.reference.yaml:** the new `bbs` keys (`message_charset`,
-  `areas`, `addresses`).
 - **Try it** on a real base, by hand in SyncTERM, PuTTY, plain telnet and
   a CP866 terminal.
-- **Charset choice (done on the branch):** each choice is shown in its own
-  charset, so the caller picks the line that looks right; SyncTERM is
-  recognised by its device attributes and gets the CP866 font (CTerm's
-  `CSI 0;25 SP D`) when it picks CP866. Check in SyncTERM.
 - **A key to change the charset from any prompt**, for a caller who
   picked wrong and cannot read the menus.
 
