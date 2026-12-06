@@ -90,10 +90,16 @@ func (s *Session) writeMessage(a msgs.Area, orig *msgbase.Message) error {
 		v.Quote = compose.Quote(msgs.Body(olines), oh.From, *cfg.QuoteMargin)
 	}
 	draft, cursor := s.sys.Template.Render(mode, v)
-	if orig != nil {
-		draft, cursor = belowQuote(draft, cursor)
+	var body []string
+	var ok bool
+	if s.t.ANSI() && !s.user.LineEditor {
+		body, ok, err = s.fullEditor(draft, cursor, a.Tag, to, subject, v.Quote)
+	} else {
+		if orig != nil {
+			draft, cursor = belowQuote(draft, cursor)
+		}
+		body, ok, err = s.lineEditor(draft, cursor)
 	}
-	body, ok, err := s.lineEditor(draft, cursor)
 	if err != nil {
 		return err
 	}

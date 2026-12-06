@@ -25,17 +25,20 @@ var (
 
 // User is one account.
 type User struct {
-	ID          int64
-	Name        string
-	Level       int
-	Flags       string // letters A-Z the sysop gave
-	Location    string
-	Email       string
-	Charset     string // "" until chosen
-	Language    string
-	Rows        int  // the screen height; 0: what the terminal says
-	Hotkeys     bool // one key runs a menu item
-	Pager       bool // "More?" on long screens
+	ID       int64
+	Name     string
+	Level    int
+	Flags    string // letters A-Z the sysop gave
+	Location string
+	Email    string
+	Charset  string // "" until chosen
+	Language string
+	Rows     int  // the screen height; 0: what the terminal says
+	Hotkeys  bool // one key runs a menu item
+	Pager    bool // "More?" on long screens
+	// LineEditor: the line editor even on an ANSI terminal, not the
+	// full-screen one.
+	LineEditor  bool
 	Created     time.Time
 	LastCall    time.Time // the call before this one, once logged in
 	Calls       int
@@ -73,7 +76,8 @@ CREATE TABLE IF NOT EXISTS users (
     minutes_used  INTEGER NOT NULL DEFAULT 0,
     messages      INTEGER NOT NULL DEFAULT 0,
     locked_until  INTEGER NOT NULL DEFAULT 0,
-    failed        INTEGER NOT NULL DEFAULT 0
+    failed        INTEGER NOT NULL DEFAULT 0,
+    line_editor   INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS calls (
     id         INTEGER PRIMARY KEY,
@@ -104,7 +108,42 @@ func Open(path string) (*DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
+	if err := addColumns(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
 	return &DB{db: db}, nil
+}
+
+// added are the columns later versions added to users, for databases
+// made before them.
+var added = []struct{ name, def string }{
+	{"line_editor", "INTEGER NOT NULL DEFAULT 0"},
+}
+
+func addColumns(db *sql.DB) error {
+	have := map[string]bool{}
+	rows, err := db.Query(`SELECT name FROM pragma_table_info('users')`)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			rows.Close()
+			return err
+		}
+		have[n] = true
+	}
+	rows.Close()
+	for _, c := range added {
+		if !have[c.name] {
+			if _, err := db.Exec(`ALTER TABLE users ADD COLUMN ` + c.name + ` ` + c.def); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // Close closes the database.
@@ -116,14 +155,14 @@ func Key(name string) string {
 }
 
 const cols = `id, name, level, flags, location, email, charset, language, rows, hotkeys, pager,
-created_at, last_call_at, calls, minutes_day, minutes_used, messages, locked_until, failed`
+created_at, last_call_at, calls, minutes_day, minutes_used, messages, locked_until, failed, line_editor`
 
 func scan(row interface{ Scan(...any) error }) (*User, error) {
 	var u User
 	var created, last, locked int64
 	err := row.Scan(&u.ID, &u.Name, &u.Level, &u.Flags, &u.Location, &u.Email, &u.Charset, &u.Language,
 		&u.Rows, &u.Hotkeys, &u.Pager, &created, &last, &u.Calls, &u.MinutesDay, &u.MinutesUsed,
-		&u.Messages, &locked, &u.Failed)
+		&u.Messages, &locked, &u.Failed, &u.LineEditor)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -160,10 +199,10 @@ func (d *DB) Create(u *User, password string) error {
 		u.Created = time.Now()
 	}
 	res, err := d.db.Exec(`INSERT INTO users (name, name_key, password, level, flags, location, email, charset,
-language, rows, hotkeys, pager, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+language, rows, hotkeys, pager, created_at, line_editor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(name_key) DO NOTHING`,
 		strings.Join(strings.Fields(u.Name), " "), Key(u.Name), string(hash), u.Level, u.Flags, u.Location, u.Email,
-		u.Charset, u.Language, u.Rows, u.Hotkeys, u.Pager, u.Created.Unix())
+		u.Charset, u.Language, u.Rows, u.Hotkeys, u.Pager, u.Created.Unix(), u.LineEditor)
 	if err != nil {
 		return err
 	}
@@ -196,7 +235,8 @@ func (d *DB) SetPassword(id int64, password string) error {
 // SaveSettings stores what a user can change about themselves.
 func (d *DB) SaveSettings(u *User) error {
 	_, err := d.db.Exec(`UPDATE users SET location = ?, email = ?, charset = ?, language = ?, rows = ?,
-hotkeys = ?, pager = ? WHERE id = ?`, u.Location, u.Email, u.Charset, u.Language, u.Rows, u.Hotkeys, u.Pager, u.ID)
+hotkeys = ?, pager = ?, line_editor = ? WHERE id = ?`, u.Location, u.Email, u.Charset, u.Language, u.Rows, u.Hotkeys,
+		u.Pager, u.LineEditor, u.ID)
 	return err
 }
 

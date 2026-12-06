@@ -26,7 +26,7 @@ Left for 0.2:
 
 ## 0.3: writing
 
-On `feature/0.3`, not merged yet: the groups' `write` level and
+Merged 2026-12-06 (PR #6): the groups' `write` level and
 `write_flags`, and motoss's read-only areas, enforced; replies (R) and
 new messages (E) from the reader, and the first message of an empty area;
 the line editor; templates and quoting from ftnkit; MSGID, REPLY, CHRS,
@@ -36,9 +36,11 @@ poke flag; posts within 20 seconds make one toss). New keys: `origin`,
 
 Left for 0.3:
 
-- **The full-screen editor** for ANSI callers (arrows, Ins/Del, word
-  wrap, a quote window, Ctrl-Z to save, Esc for a menu), and the editor
-  choice in the settings.
+- **The full-screen editor** (on `feature/fse`, not merged yet): arrows,
+  Home/End, PgUp/PgDn, Ins/overtype, paragraphs that re-wrap, Ctrl-Y,
+  the quote window (Ctrl-Q), Ctrl-Z, the Esc menu with help; only what
+  changed is redrawn. The editor choice in the settings (8), stored in
+  `users.line_editor` (added to older databases at start).
 - **Private messages** between callers, and replies in the mailbox.
 - **Netmail out**, premoderated: held in avocado's database, approved or
   rejected in the sysop menu; `moderate_netmail: false`.
