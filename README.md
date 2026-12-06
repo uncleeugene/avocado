@@ -16,7 +16,10 @@ The design is in [docs/design.md](docs/design.md), the plan in
   any prompt asks again. SyncTERM gets its CP866 font when it picks
   CP866.
 - A browser terminal: a canvas drawn from the IBM VGA fonts, the VGA
-  palette, an optional modem speed, dialing noise and a CRT look.
+  palette, an optional modem speed and a CRT look. Dial types the modem's
+  commands; with Sound, the modem's speaker plays the call (dial tone,
+  touch-tones, a ring, the answer tone and the handshake of a 2400 bps or
+  a V.34 modem), made in the page with the Web Audio API.
 - English and Russian, chosen by each caller.
 - The sysop's account, made on the first call with a setup code from the
   log; signing up with handles (or real names); logging in, with
