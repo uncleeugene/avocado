@@ -28,6 +28,14 @@ Design, Section 12: file areas, ZModem, chat, SSH, doors, QWK.
 
 ## Done
 
+### 0.3.2: say why the call ends (2026-12-07)
+
+[v0.3.2](https://github.com/uncleeugene/avocado/releases/tag/v0.3.2),
+PR #11: a call that ends on a system error (a full disk at login) tells
+the caller so before hanging up; the reason stays in the log. A users
+database that fails as a password is checked is no longer taken for a
+wrong password.
+
 ### 0.3.1: the modem's speaker (2026-12-06)
 
 [v0.3.1](https://github.com/uncleeugene/avocado/releases/tag/v0.3.1),
