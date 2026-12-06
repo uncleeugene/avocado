@@ -71,6 +71,9 @@ menu:
   prompt: "|08[|11@TIMELEFT@|08 min] |07Your choice: |15"
   main:
     title: Main menu
+    areas: Message areas
+    newscan: New mail scan
+    mailbox: Your mailbox
     who: Who is online
     last: Last callers
     users: User list
@@ -98,6 +101,10 @@ doing:
   User list: reading the user list
   System info: reading about the BBS
   Settings: changing their settings
+  Message areas: looking at the message areas
+  Reading mail: reading mail
+  Mailbox: in their mailbox
+  New mail scan: reading the new mail
 
 last:
   title: Last callers
@@ -151,3 +158,50 @@ newuser_screen:
   text1: "Choose a name for this BBS. Messages you write later show it."
   text2: "Your password is kept as a hash; the sysop cannot read it."
   text3: "Telnet sends what you type in the clear: use a password of its own."
+
+areas:
+  title: Message areas
+  all: Message areas
+  no_base: "|07There are no message areas on this BBS yet."
+  none: "|07No areas for you yet."
+  area: Area
+  description: Description
+  count: Msgs
+  new: New
+  choose: "|11Area number or name |08(|07Enter: back|08)|11: |15"
+  not_found: "|12No such area.|07"
+  empty: "|07This area is empty."
+
+reader:
+  area: Area
+  from: From
+  to: To
+  subject: Subj
+  of: "{n} of {total}"
+  marked: "[marked]"
+  reply_to: "replies to {n}"
+  prompt: "|03N|07ext |03P|07rev |03A|07gain |03[ ]|07 thread |03M|07ark |03J|07ump |03Q|07uit"
+  prompt_scan: " |03S|07kip area"
+  prompt_sysop: " |03K|07ludges"
+  prompt_end: "|08: |15"
+  jump: "|11Message number |08(|071-{total}|08)|11: |15"
+  end: "|07No more messages here."
+  not_here: "|12That message is not in this list.|07"
+  no_thread: "|12Nothing to go to.|07"
+
+mailbox:
+  title: Your mailbox
+  empty: "|07Your mailbox is empty."
+  from_to: From / to
+  subject: Subject
+  date: Date
+  new: new
+  choose: "|11Letter number |08(|07Enter: the first new one, Q: back|08)|11: |15"
+  choose_none: "|11Letter number |08(|07Enter: back|08)|11: |15"
+
+scan:
+  letters: "|07New letters in your mailbox: |15{n}|07."
+  messages: "|07New messages: |15{n}|07, in areas: |15{areas}|07."
+  now: "|07Read them now?"
+  none: "|07No new mail."
+  done: "|07That is all the new mail."

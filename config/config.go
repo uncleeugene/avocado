@@ -1,7 +1,5 @@
-// Package config reads avocado.yaml.
-//
-// (In 0.2 the same settings will also come from the bbs section of the
-// suite's node.yaml.)
+// Package config reads avocado.yaml, or the bbs section of the suite's
+// node.yaml with what it takes from the shared sections.
 package config
 
 import (
@@ -17,6 +15,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/uncleeugene/ftnkit/charset"
+
 	"github.com/uncleeugene/avocado/term"
 )
 
@@ -26,6 +26,19 @@ type Level struct {
 	MinutesPerDay int `yaml:"minutes_per_day"`
 	// MinutesPerCall is their time per call; 0: no limit but the day's.
 	MinutesPerCall int `yaml:"minutes_per_call"`
+}
+
+// AreaGroup is a group of message areas and who may use them.
+type AreaGroup struct {
+	// Name is the group's title in the area list. Default: "Message
+	// areas" in the caller's language.
+	Name string `yaml:"name"`
+	// Areas are tags, with * and ? wildcards, any case. An area belongs
+	// to the first group that lists it.
+	Areas []string `yaml:"areas"`
+	// Read and Write are the levels needed to read and to write.
+	Read  int `yaml:"read"`
+	Write int `yaml:"write"`
 }
 
 // Config is avocado's configuration.
@@ -38,6 +51,19 @@ type Config struct {
 	Location string `yaml:"location"`
 	// Address is the node's FidoNet address, for screens.
 	Address string `yaml:"address"`
+	// Addresses are all the node's addresses, main first: netmail to any
+	// of them is the callers' mail. Default: address.
+	Addresses []string `yaml:"addresses"`
+
+	// MessageBase is motoss's message base. Default: none (no message
+	// areas).
+	MessageBase string `yaml:"message_base"`
+	// MessageCharset is the charset of messages and areas that do not
+	// say theirs. Default: CP866.
+	MessageCharset string `yaml:"message_charset"`
+	// Areas are the area groups callers see. Default: one group with
+	// every area, read at new_user_level, written at validated_level.
+	Areas []AreaGroup `yaml:"areas"`
 
 	// TelnetListen is the telnet address; "off" turns telnet off.
 	// Default: :2323.
@@ -101,6 +127,11 @@ func Load(path string) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	if IsNode(data) {
+		if data, err = FromNode(data, path); err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+	}
 	c := &Config{}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
@@ -151,6 +182,21 @@ func (c *Config) fill(dir string) error {
 	if c.Theme != "" && !filepath.IsAbs(c.Theme) {
 		c.Theme = filepath.Join(dir, c.Theme)
 	}
+	if c.MessageBase != "" && !filepath.IsAbs(c.MessageBase) {
+		c.MessageBase = filepath.Join(dir, c.MessageBase)
+	}
+	if c.MessageCharset == "" {
+		c.MessageCharset = "CP866"
+	}
+	if !charset.Known(c.MessageCharset) {
+		return fmt.Errorf("message_charset: %q is not a charset avocado knows", c.MessageCharset)
+	}
+	if len(c.Addresses) == 0 && c.Address != "" {
+		c.Addresses = []string{c.Address}
+	}
+	if c.Address == "" && len(c.Addresses) > 0 {
+		c.Address = c.Addresses[0]
+	}
 	if c.Language == "" {
 		c.Language = "en"
 	}
@@ -185,6 +231,22 @@ func (c *Config) fill(dir string) error {
 	for _, l := range []int{c.NewUserLevel, c.ValidatedLevel} {
 		if l < 1 || l > 254 {
 			return fmt.Errorf("levels go from 1 to 254 (255 is the sysop's): %d", l)
+		}
+	}
+	if c.Areas == nil {
+		c.Areas = []AreaGroup{{Areas: []string{"*"}, Read: c.NewUserLevel, Write: c.ValidatedLevel}}
+	}
+	for i, g := range c.Areas {
+		if len(g.Areas) == 0 {
+			return fmt.Errorf("areas: group %d (%s) lists no areas", i+1, g.Name)
+		}
+		for _, p := range g.Areas {
+			if _, err := filepath.Match(p, ""); err != nil {
+				return fmt.Errorf("areas: group %d (%s): %q is not a pattern", i+1, g.Name, p)
+			}
+		}
+		if g.Read < 0 || g.Read > 255 || g.Write < 0 || g.Write > 255 {
+			return fmt.Errorf("areas: group %d (%s): levels go from 0 to 255", i+1, g.Name)
 		}
 	}
 	if c.Levels == nil {
@@ -278,6 +340,19 @@ func (c *Config) NameBanned(name string) bool {
 func (c *Config) DefaultCharset() term.Charset {
 	cs, _ := term.ParseCharset(c.Charset)
 	return cs
+}
+
+// GroupOf is the index of the group an area tag belongs to, or -1.
+func (c *Config) GroupOf(tag string) int {
+	tag = strings.ToUpper(tag)
+	for i, g := range c.Areas {
+		for _, p := range g.Areas {
+			if ok, _ := filepath.Match(strings.ToUpper(p), tag); ok {
+				return i
+			}
+		}
+	}
+	return -1
 }
 
 // Path is the file the configuration came from.

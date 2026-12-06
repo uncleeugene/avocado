@@ -23,6 +23,10 @@ func TestDecodeKeys(t *testing.T) {
 			t.Errorf("key %d: %+v, want %+v", i, keys[i], want[i])
 		}
 	}
+	// Device attributes: SyncTERM's, and an xterm's.
+	if k := d.feed([]byte("\x1b[=67;84;101;114;109;1;324c\x1b[?1;2c"), UTF8); len(k) != 2 || k[0] != (Key{Kind: KeyDA, Num: 1}) || k[1] != (Key{Kind: KeyDA}) {
+		t.Fatalf("DA: %+v", k)
+	}
 	// A lone Esc waits, then is the Esc key.
 	if k := d.feed([]byte{0x1b}, UTF8); len(k) != 0 || !d.pending() {
 		t.Fatal("Esc not pending")

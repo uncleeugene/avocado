@@ -23,6 +23,9 @@ var actions = map[string]bool{
 	"userlist":    false,
 	"info":        false, // about the system
 	"settings":    false, // the caller's settings
+	"areas":       false, // the message areas
+	"newscan":     false, // read the new mail
+	"mailbox":     false, // the caller's netmail
 	"logoff":      false, // leave, after asking
 }
 
@@ -261,6 +264,12 @@ func (s *Session) do(it theme.Item) (redraw bool, err error) {
 		return true, s.info()
 	case "settings":
 		return true, s.settings()
+	case "areas":
+		return true, s.areaList()
+	case "newscan":
+		return true, s.newScan()
+	case "mailbox":
+		return true, s.mailbox()
 	}
 	return false, fmt.Errorf("unknown action %q", it.Do)
 }

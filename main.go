@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/uncleeugene/avocado/config"
+	"github.com/uncleeugene/avocado/msgs"
 	"github.com/uncleeugene/avocado/session"
 	"github.com/uncleeugene/avocado/telnet"
 	"github.com/uncleeugene/avocado/theme"
@@ -26,10 +27,10 @@ import (
 )
 
 // Version is avocado's version.
-var Version = "0.1.0-dev"
+var Version = "0.2.0-dev"
 
 func main() {
-	path := flag.String("c", "", "the configuration file (default: $AVOCADO_CONFIG, then ./avocado.yaml)")
+	path := flag.String("c", "", "the configuration file: avocado.yaml or the node's node.yaml (default: $AVOCADO_CONFIG, $FTN_CONFIG, ./avocado.yaml, then node.yaml in ~/.config/ftn and /etc/ftn)")
 	version := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 	if *version {
@@ -43,19 +44,13 @@ func main() {
 	}
 }
 
-// findConfig is the file given, $AVOCADO_CONFIG, or ./avocado.yaml.
-func findConfig(path string) string {
-	if path != "" {
-		return path
-	}
-	if p := os.Getenv("AVOCADO_CONFIG"); p != "" {
-		return p
-	}
-	return "avocado.yaml"
-}
-
 func run(path string, lg *log.Logger) error {
-	path = findConfig(path)
+	if path == "" {
+		var err error
+		if path, err = config.Find(); err != nil {
+			return err
+		}
+	}
 	cfg, err := config.Load(path)
 	if err != nil {
 		return err
@@ -73,6 +68,17 @@ func run(path string, lg *log.Logger) error {
 	sys, err := session.NewSystem(cfg, db, th, lg)
 	if err != nil {
 		return err
+	}
+	if cfg.MessageBase != "" {
+		mb, err := msgs.Open(cfg.MessageBase, cfg.MessageCharset)
+		if err != nil {
+			return fmt.Errorf("message base: %w", err)
+		}
+		defer mb.Close()
+		sys.Msgs = mb
+		lg.Printf("message base %s", cfg.MessageBase)
+	} else {
+		lg.Printf("no message base (message_base): no message areas")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

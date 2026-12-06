@@ -1,6 +1,9 @@
 # avocado's configuration. Copy it to avocado.yaml and change what you
-# need; everything has a default. (In 0.2 these settings can also be the
-# bbs section of the suite's node.yaml.)
+# need; everything has a default.
+#
+# On a node that runs the suite, put these settings in the bbs section of
+# node.yaml instead: name, sysop, location and addresses then come from
+# node, and message_base from paths.
 
 name: My avocado BBS
 # The sysop's name: log in with it the first time, with the setup code
@@ -8,6 +11,27 @@ name: My avocado BBS
 sysop: Your Name
 location: Your City, Your Country
 # address: 2:9999/999
+# All the node's addresses, main first: netmail to any of them is the
+# callers' mail. Default: address.
+# addresses: [2:9999/999, 2:9999/999.1]
+
+# motoss's message base. Without it there are no message areas.
+# message_base: /home/ftn/mail/msgbase.sqlite
+# The charset of messages and areas that do not say theirs.
+message_charset: CP866
+# Area groups: tags with * and ? wildcards; an area is in the first group
+# that lists it, and areas no group lists are not shown. Netmail is each
+# caller's mailbox, never an area. Default: one group with every area,
+# read at new_user_level, written at validated_level.
+# areas:
+#   - name: Local
+#     areas: [LOCAL.*]
+#     read: 10
+#     write: 10
+#   - name: FidoNet echoes
+#     areas: ["*"]
+#     read: 10
+#     write: 20
 
 # Where callers come in; "off" turns one off.
 telnet_listen: ":2323"

@@ -1,6 +1,7 @@
 package session
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -53,6 +54,9 @@ func (s *Session) bye(err error) error {
 		s.say("\r\n" + s.tr("time.up") + "\r\n")
 	}
 	s.out("\x1b[0m")
+	if s.cterm { // SyncTERM: back to its own font
+		s.t.WriteRaw([]byte("\x1b[0;0 D"))
+	}
 	time.Sleep(200 * time.Millisecond) // let the last words reach the caller
 	return err
 }
@@ -95,6 +99,10 @@ func (s *Session) probe() {
 			}
 		}
 		s.t.WriteRaw([]byte("\r\x1b[K"))
+		s.cterm = s.askCTerm()
+		if s.cterm && guess == term.UTF8 {
+			guess = term.CP437 // SyncTERM shows code pages, not UTF-8
+		}
 	} else {
 		ty := s.t.Type()
 		for _, w := range []string{"ANSI", "VT", "XTERM", "SYNCTERM", "LINUX", "SCREEN", "TMUX", "PUTTY"} {
@@ -113,6 +121,53 @@ func (s *Session) probe() {
 
 var charsetChoices = []term.Charset{term.UTF8, term.CP437, term.CP866, term.ASCII}
 
+// askCTerm asks the terminal's device attributes (ESC[c) and reports
+// whether it is CTerm, SyncTERM's terminal. A cursor question after it
+// marks the end of the answers, so a terminal that does not answer costs
+// no wait.
+func (s *Session) askCTerm() bool {
+	s.t.WriteRaw([]byte("\x1b[c\x1b[6n"))
+	deadline := time.Now().Add(1500 * time.Millisecond)
+	cterm := false
+	for {
+		k, err := s.t.ReadKey(deadline)
+		if err != nil || k.Kind == term.KeyCPR {
+			return cterm
+		}
+		if k.Kind == term.KeyDA && k.Num == 1 {
+			cterm = true
+		}
+	}
+}
+
+// setCharset sets the caller's charset; on SyncTERM it also loads the
+// font that shows it (CTerm's font selection: 25 is CP866, 0 is CP437).
+func (s *Session) setCharset(cs term.Charset) {
+	s.t.SetCharset(cs)
+	s.t.SetANSI(cs != term.ASCII)
+	if s.cterm {
+		font := "0"
+		if cs == term.CP866 {
+			font = "25"
+		}
+		s.t.WriteRaw([]byte("\x1b[0;" + font + " D"))
+	}
+}
+
+// charsetSample is the text each charset choice is shown with, written in
+// that charset: the line that looks right on the caller's screen is the
+// one to pick.
+const charsetSample = "Привет! ╔══╗ ░▒▓"
+
+// charsetLabels say who each choice is for, in ASCII: every charset
+// shows it.
+var charsetLabels = []string{
+	"Linux, macOS, PuTTY, modern terminals",
+	"DOS terminals, SyncTERM: English",
+	"DOS terminals, SyncTERM: Russian",
+	"anything, no colours",
+}
+
 // chooseCharset asks a telnet caller for their charset, the guess first.
 // It is asked before the language, so it is in both English and Russian
 // (the Russian words show right in a guess that is right).
@@ -124,16 +179,29 @@ func (s *Session) chooseCharset() error {
 			def = i + 1
 		}
 	}
+	color := func(code string) string {
+		if s.t.ANSI() {
+			return pipes(code)
+		}
+		return ""
+	}
 	s.out("\r\n")
 	s.say("|10avocado|07 · " + s.sys.Cfg.Name + "\r\n\r\n")
-	s.say("|15Choose your terminal's character set |08/|15 выберите кодировку:|07\r\n\r\n")
-	labels := []string{"UTF-8", "CP437 (IBM PC)", "CP866 (Russian / русский)", "ASCII (no colours)"}
-	for i, l := range labels {
+	s.say("|15Pick the line that looks right |08/|15 выберите строку, которая видна правильно:|07\r\n\r\n")
+	// Each line in its own charset; the label in ASCII, readable in all.
+	for i, cs := range charsetChoices {
 		mark := "  "
 		if i+1 == def {
-			mark = "|14»|07 "
+			mark = color("|14") + ">" + color("|07") + " "
 		}
-		s.sayf(" %s|11%d|07) %s\r\n", mark, i+1, l)
+		line := []byte(fmt.Sprintf(" %s%s%d%s) %-6s ", mark, color("|11"), i+1, color("|07"), cs))
+		line = append(line, color("|15")...)
+		line = cs.Encode(line, charsetSample)
+		line = append(line, color("|08")+"  "+charsetLabels[i]+color("|07")+"\r\n"...)
+		s.t.WriteRaw(line)
+	}
+	if s.cterm {
+		s.say("\r\n|08SyncTERM: 3 loads a Russian font / 3 включит русский шрифт.|07\r\n")
 	}
 	s.sayf("\r\n|07[Enter: |11%d|07] ", def)
 	for {
@@ -147,9 +215,7 @@ func (s *Session) chooseCharset() error {
 		} else if k.Kind != term.KeyEnter {
 			continue
 		}
-		cs := charsetChoices[n-1]
-		s.t.SetCharset(cs)
-		s.t.SetANSI(cs != term.ASCII)
+		s.setCharset(charsetChoices[n-1])
 		s.out(strconv.Itoa(n) + "\r\n")
 		return nil
 	}
@@ -227,7 +293,7 @@ func (s *Session) afterLogin() error {
 			return err
 		}
 	}
-	return nil
+	return s.mailAtLogin()
 }
 
 // setLimit works out when the caller's time is up: the minutes left of

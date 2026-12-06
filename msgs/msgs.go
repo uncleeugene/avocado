@@ -1,0 +1,269 @@
+// Package msgs is avocado's access to motoss's message base: the areas
+// with each caller's new messages, reading and last-read positions, and
+// the callers' mailboxes in the netmail areas.
+//
+// As moread does, it reads with plain SQL from the message base spec on a
+// read-only connection, and writes (read marks, last-read) through
+// motoss's sqlitebase. The reader is the caller's name (the spec's
+// per-reader tables), so the sysop shares positions with moread when the
+// names are the same.
+package msgs
+
+import (
+	"database/sql"
+	"net/url"
+	"sort"
+	"strings"
+	"time"
+
+	_ "github.com/glebarez/go-sqlite" // the "sqlite" driver
+
+	"github.com/uncleeugene/ftnkit/charset"
+	"github.com/uncleeugene/motoss/ftn"
+	"github.com/uncleeugene/motoss/msgbase"
+	"github.com/uncleeugene/motoss/msgbase/sqlitebase"
+)
+
+// Base is an open message base, shared by every session.
+type Base struct {
+	base *sqlitebase.Base
+	db   *sql.DB
+	// Fallback is the charset of messages and areas that do not say
+	// theirs.
+	Fallback string
+}
+
+// Open opens the message base at path, which motoss must have created.
+func Open(path, fallback string) (*Base, error) {
+	base, err := sqlitebase.Open(path, sqlitebase.Options{})
+	if err != nil {
+		return nil, err
+	}
+	q := url.Values{}
+	q.Add("_pragma", "busy_timeout(5000)")
+	q.Add("_pragma", "query_only(1)")
+	u := url.URL{Scheme: "file", Opaque: (&url.URL{Path: path}).EscapedPath(), RawQuery: q.Encode()}
+	db, err := sql.Open("sqlite", u.String())
+	if err != nil {
+		base.Close()
+		return nil, err
+	}
+	return &Base{base: base, db: db, Fallback: fallback}, nil
+}
+
+// Close closes the base.
+func (b *Base) Close() error {
+	b.db.Close()
+	return b.base.Close()
+}
+
+// Area is an area with its counts for one reader.
+type Area struct {
+	msgbase.Area
+	Count int
+	// New is the messages after the reader's highest read one.
+	New    int
+	HighID int64
+}
+
+// Areas returns every area with its counts for the reader, by tag.
+func (b *Base) Areas(reader string) ([]Area, error) {
+	rows, err := b.db.Query(`
+		SELECT a.id, a.tag, a.kind, coalesce(a.description, ''), coalesce(a.default_charset, ''),
+		       coalesce(a.grp, ''), a.read_only,
+		       coalesce(l.high_id, 0),
+		       (SELECT count(*) FROM messages m WHERE m.area_id = a.id),
+		       (SELECT count(*) FROM messages m WHERE m.area_id = a.id AND m.id > coalesce(l.high_id, 0))
+		FROM areas a LEFT JOIN lastread l ON l.area_id = a.id AND l.reader = ?
+		ORDER BY a.tag COLLATE NOCASE`, reader)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Area
+	for rows.Next() {
+		var a Area
+		var kind string
+		var ro int
+		if err := rows.Scan(&a.ID, &a.Tag, &kind, &a.Description, &a.DefaultCharset, &a.Group, &ro,
+			&a.HighID, &a.Count, &a.New); err != nil {
+			return nil, err
+		}
+		a.Kind, a.ReadOnly = msgbase.AreaKind(kind), ro != 0
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// IDs are an area's messages, oldest first.
+func (b *Base) IDs(areaID int64) ([]int64, error) { return b.base.IDs(areaID) }
+
+// Get returns a message.
+func (b *Base) Get(id int64) (*msgbase.Message, error) { return b.base.Get(id) }
+
+// Replies are the messages that reply to id.
+func (b *Base) Replies(id int64) ([]int64, error) { return b.base.Replies(id) }
+
+// Flags are the reader's flags of a message.
+func (b *Base) Flags(reader string, id int64) (uint32, error) { return b.base.Flags(reader, id) }
+
+// SetFlags sets and clears the reader's flags of a message.
+func (b *Base) SetFlags(reader string, id int64, set, clear uint32) error {
+	return b.base.SetFlags(reader, id, set, clear)
+}
+
+// Read records that the reader has read a message: its read flag, and
+// the area's last-read position.
+func (b *Base) Read(reader string, m *msgbase.Message) error {
+	if err := b.base.SetFlags(reader, m.ID, msgbase.FlagRead, 0); err != nil {
+		return err
+	}
+	return b.base.SetLastRead(reader, m.AreaID, m.ID)
+}
+
+// CatchUp moves the reader's positions in every area to the newest
+// message, so that a new caller does not start with years of mail.
+func (b *Base) CatchUp(reader string) error {
+	rows, err := b.db.Query(`SELECT area_id, max(id) FROM messages GROUP BY area_id`)
+	if err != nil {
+		return err
+	}
+	type pos struct{ area, id int64 }
+	var all []pos
+	for rows.Next() {
+		var p pos
+		if err := rows.Scan(&p.area, &p.id); err != nil {
+			rows.Close()
+			return err
+		}
+		all = append(all, p)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, p := range all {
+		if err := b.base.SetLastRead(reader, p.area, p.id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Letter is a message in a caller's mailbox.
+type Letter struct {
+	ID, AreaID        int64
+	From, To, Subject string
+	OrigAddr          string
+	Written           time.Time
+	// ToMe is mail to the caller; otherwise they wrote it (or, for the
+	// sysop, it is anyone's).
+	ToMe bool
+	Read bool
+}
+
+// Mailbox is the caller's netmail, oldest first: what was written to
+// their name at one of the node's addresses, and what they wrote. With
+// all (the sysop) it is every netmail message.
+func (b *Base) Mailbox(reader, name string, addrs []string, all bool) ([]Letter, error) {
+	rows, err := b.db.Query(`
+		SELECT m.id, m.area_id, m.from_name, m.to_name, m.subject, coalesce(m.orig_addr, ''),
+		       coalesce(m.dest_addr, ''), coalesce(m.written_at, 0), coalesce(m.charset, ''),
+		       coalesce(a.default_charset, ''), coalesce(f.flags, 0)
+		FROM messages m JOIN areas a ON a.id = m.area_id
+		LEFT JOIN message_flags f ON f.message_id = m.id AND f.reader = ?
+		WHERE a.kind = 'netmail' ORDER BY m.id`, reader)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var mine []ftn.Addr
+	for _, a := range addrs {
+		if fa, err := ftn.ParseAddr(a); err == nil {
+			mine = append(mine, fa)
+		}
+	}
+	ours := func(a string) bool {
+		if len(mine) == 0 {
+			return true
+		}
+		fa, err := ftn.ParseAddr(a)
+		if err != nil {
+			return false
+		}
+		for _, m := range mine {
+			if m == fa {
+				return true
+			}
+		}
+		return false
+	}
+	var out []Letter
+	for rows.Next() {
+		var l Letter
+		var from, to, subj []byte
+		var dest, cs, areaCS string
+		var written int64
+		var flags uint32
+		if err := rows.Scan(&l.ID, &l.AreaID, &from, &to, &subj, &l.OrigAddr, &dest, &written, &cs, &areaCS, &flags); err != nil {
+			return nil, err
+		}
+		dec := b.decoder(cs, areaCS)
+		l.From, l.To, l.Subject = dec(from), dec(to), dec(subj)
+		if written != 0 {
+			l.Written = time.Unix(written, 0).UTC()
+		}
+		l.Read = flags&msgbase.FlagRead != 0
+		l.ToMe = strings.EqualFold(strings.TrimSpace(l.To), name) && ours(dest)
+		wrote := strings.EqualFold(strings.TrimSpace(l.From), name) && ours(l.OrigAddr)
+		if l.ToMe || wrote || all {
+			out = append(out, l)
+		}
+	}
+	return out, rows.Err()
+}
+
+// decoder decodes bytes in a message's charset, else the area's, else
+// the fallback.
+func (b *Base) decoder(msgCS, areaCS string) func([]byte) string {
+	name := msgCS
+	if name == "" {
+		name = areaCS
+	}
+	return func(p []byte) string { return charset.Decode(p, name, b.Fallback) }
+}
+
+// Header is a message's header in UTF-8.
+type Header struct {
+	From, To, Subject  string
+	OrigAddr, DestAddr string
+	// Written is when it was written, in the writer's time zone when the
+	// message says it.
+	Written time.Time
+}
+
+// Decode turns a message into its header and lines, in UTF-8, for an
+// area with the given default charset.
+func (b *Base) Decode(m *msgbase.Message, areaCharset string) (Header, []Line) {
+	dec := b.decoder(m.Charset, areaCharset)
+	h := Header{From: dec(m.From), To: dec(m.To), Subject: dec(m.Subject), OrigAddr: m.OrigAddr, DestAddr: m.DestAddr}
+	if !m.WrittenAt.IsZero() {
+		h.Written = m.WrittenAt
+		if m.TZOffset != nil {
+			h.Written = m.WrittenAt.In(time.FixedZone("", *m.TZOffset*60))
+		}
+	}
+	return h, Lines(dec(m.Text))
+}
+
+// Sorted returns ids in order, without repeats.
+func Sorted(ids []int64) []int64 {
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	out := ids[:0]
+	for i, id := range ids {
+		if i == 0 || id != ids[i-1] {
+			out = append(out, id)
+		}
+	}
+	return out
+}

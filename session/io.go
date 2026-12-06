@@ -36,6 +36,9 @@ type Session struct {
 	newUser  bool
 	stack    []string // menus entered
 	idleWarn time.Duration
+	// cterm: the caller's terminal is SyncTERM's CTerm, which can switch
+	// fonts (CP866 for Russian).
+	cterm bool
 }
 
 func (s *Session) th() *theme.Theme { return s.sys.Theme() }

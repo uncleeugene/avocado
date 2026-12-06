@@ -27,6 +27,9 @@ const (
 	KeyF    // a function key: Num 1-12
 	KeyCtrl // Ctrl with a letter: Rune 'a'-'z'
 	KeyCPR  // the terminal's answer to ESC[6n: Row, Col
+	// KeyDA is the terminal's answer to ESC[c (device attributes). Num is
+	// 1 for CTerm, SyncTERM's terminal, which can switch fonts.
+	KeyDA
 )
 
 // Key is one key the caller pressed (or the terminal's answer to a
@@ -164,7 +167,7 @@ func escape(seq []byte) (k *Key, done bool) {
 	}
 	last := seq[len(seq)-1]
 	if last < 0x40 || last > 0x7e || (len(seq) == 3 && last == '[') {
-		if len(seq) > 16 {
+		if len(seq) > 40 {
 			return nil, true // nonsense
 		}
 		return nil, false
@@ -183,6 +186,12 @@ func escape(seq []byte) (k *Key, done bool) {
 		return key(KeyHome)
 	case 'F', 'K':
 		return key(KeyEnd)
+	case 'c':
+		da := &Key{Kind: KeyDA}
+		if len(params) > 18 && params[:18] == "=67;84;101;114;109" { // "CTerm"
+			da.Num = 1
+		}
+		return da, true
 	case 'R':
 		row, col, ok := pair(params)
 		if !ok {

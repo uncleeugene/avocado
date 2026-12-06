@@ -308,3 +308,70 @@ func TestExpand(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+// SyncTERM (CTerm) answers the device attributes: it is offered CP437,
+// told about the Russian font, and gets the font when it picks CP866.
+func TestSyncTERMFont(t *testing.T) {
+	sys, _ := testSystem(t)
+	a, b := net.Pipe()
+	tm := term.New(a, "telnet", "192.0.2.10")
+	tm.SetSize(80, 25)
+	go func() { sys.Handle(tm); tm.Close() }()
+	defer b.Close()
+	var seen bytes.Buffer
+	answered, das := 0, 0
+	deadline := time.Now().Add(5 * time.Second)
+	buf := make([]byte, 1024)
+	read := func(until string) {
+		for time.Now().Before(deadline) && !strings.Contains(seen.String(), until) {
+			b.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+			n, _ := b.Read(buf)
+			seen.Write(buf[:n])
+			// Answers in the order asked: a code page terminal counts
+			// bytes as columns.
+			for {
+				out := seen.String()
+				cpr := nthIndex(out, "\x1b[6n", answered+1)
+				da := nthIndex(out, "\x1b[c", das+1)
+				switch {
+				case da >= 0 && (cpr < 0 || da < cpr):
+					das++
+					b.Write([]byte("\x1b[=67;84;101;114;109;1;324c"))
+				case cpr >= 0:
+					answered++
+					visible := sgrRE.ReplaceAllString(out[:cpr], "")
+					line := visible[strings.LastIndex(visible, "\r")+1:]
+					b.Write([]byte(fmt.Sprintf("\x1b[1;%dR", len(line)+1)))
+				default:
+					goto done
+				}
+			}
+		done:
+		}
+	}
+	read("[Enter: ")
+	screen := sgrRE.ReplaceAllString(seen.String(), "")
+	if !strings.Contains(screen, "[Enter: 2]") || !strings.Contains(screen, "SyncTERM: 3") {
+		t.Fatalf("%q", screen)
+	}
+	b.Write([]byte("3"))
+	read("\x1b[0;25 D")
+	if !strings.Contains(seen.String(), "\x1b[0;25 D") {
+		t.Errorf("no CP866 font: %q", seen.String())
+	}
+}
+
+func nthIndex(s, sub string, n int) int {
+	at := 0
+	for i := 0; i < n; i++ {
+		j := strings.Index(s[at:], sub)
+		if j < 0 {
+			return -1
+		}
+		at += j
+		if i < n-1 {
+			at += len(sub)
+		}
+	}
+	return at
+}
