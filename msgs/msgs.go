@@ -11,14 +11,18 @@ package msgs
 
 import (
 	"database/sql"
+	"errors"
+	"fmt"
 	"net/url"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	_ "github.com/glebarez/go-sqlite" // the "sqlite" driver
 
 	"github.com/uncleeugene/ftnkit/charset"
+	"github.com/uncleeugene/ftnkit/compose"
 	"github.com/uncleeugene/motoss/ftn"
 	"github.com/uncleeugene/motoss/msgbase"
 	"github.com/uncleeugene/motoss/msgbase/sqlitebase"
@@ -31,6 +35,9 @@ type Base struct {
 	// Fallback is the charset of messages and areas that do not say
 	// theirs.
 	Fallback string
+
+	mu         sync.Mutex
+	lastSerial uint32
 }
 
 // Open opens the message base at path, which motoss must have created.
@@ -264,6 +271,78 @@ func Sorted(ids []int64) []int64 {
 		if i == 0 || id != ids[i-1] {
 			out = append(out, id)
 		}
+	}
+	return out
+}
+
+// NewMsgID returns a MSGID for a message from addr that no message in the
+// base has. The serial number follows the clock but never repeats one
+// handed out before, and skips any that motoss or another editor used.
+func (b *Base) NewMsgID(addr string) (string, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	n := uint32(time.Now().Unix())
+	if n <= b.lastSerial {
+		n = b.lastSerial + 1
+	}
+	for range 1000 {
+		id := fmt.Sprintf("%s %08x", addr, n)
+		var exists int
+		if err := b.db.QueryRow(`SELECT count(*) FROM messages WHERE msgid = ?`, id).Scan(&exists); err != nil {
+			return "", err
+		}
+		if exists == 0 {
+			b.lastSerial = n
+			return id, nil
+		}
+		n++
+	}
+	return "", errors.New("msgs: no free MSGID")
+}
+
+// Post builds a message and adds it to the base as local mail, for the
+// next toss to send. It counts as read for the writer, and moves their
+// last-read position past it when nothing before it is new to them.
+func (b *Base) Post(o compose.Outgoing, writer string) (*msgbase.Message, error) {
+	if o.MsgID == "" {
+		id, err := b.NewMsgID(o.FromAddr.String())
+		if err != nil {
+			return nil, err
+		}
+		o.MsgID = id
+	}
+	m, err := compose.Build(o)
+	if err != nil {
+		return nil, err
+	}
+	if err := b.base.Add(m); err != nil {
+		return nil, err
+	}
+	if err := b.base.SetFlags(writer, m.ID, msgbase.FlagRead, 0); err != nil {
+		return m, err
+	}
+	var unread int
+	err = b.db.QueryRow(`
+		SELECT count(*) FROM messages WHERE area_id = ? AND id <> ?
+		AND id > coalesce((SELECT high_id FROM lastread WHERE area_id = ? AND reader = ?), 0)`,
+		m.AreaID, m.ID, m.AreaID, writer).Scan(&unread)
+	if err == nil && unread == 0 {
+		err = b.base.SetLastRead(writer, m.AreaID, m.ID)
+	}
+	return m, err
+}
+
+// Body is what a reply quotes of a message: its text without kludges,
+// tearline and origin.
+func Body(lines []Line) []string {
+	var out []string
+	for _, l := range lines {
+		if l.Kind == Plain || l.Kind == Quote {
+			out = append(out, l.Text)
+		}
+	}
+	for len(out) > 0 && strings.TrimSpace(out[len(out)-1]) == "" {
+		out = out[:len(out)-1]
 	}
 	return out
 }

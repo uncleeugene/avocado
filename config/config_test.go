@@ -58,6 +58,8 @@ func TestNode(t *testing.T) {
   addresses: [2:9999/1, 2:9999/1.1]
 paths:
   message_base: mail/msgbase.sqlite
+  flags: flags
+mailer: {api_port: 8081, api_token: tok}
 links:
   - address: 2:9999/2
     password: x
@@ -67,6 +69,7 @@ reader: {listen: ":1"}
 bbs:
   name: Test BBS
   data_dir: bbs
+  mailer: {url: "http://momail:8081/"}
   areas:
     - {name: Local, areas: [LOCAL.*], read: 10, write: 10}
     - {name: Echoes, areas: ["*"], read: 20, write: 20}
@@ -80,6 +83,12 @@ bbs:
 	}
 	if c.MessageBase != filepath.Join(dir, "mail", "msgbase.sqlite") || c.DataDir != filepath.Join(dir, "bbs") || c.MessageCharset != "CP866" {
 		t.Errorf("paths: %q %q", c.MessageBase, c.DataDir)
+	}
+	if c.Mailer != (Mailer{URL: "http://momail:8081", Token: "tok"}) || c.Poke != filepath.Join(dir, "flags", "moread.poke") {
+		t.Errorf("toss: %+v %q", c.Mailer, c.Poke)
+	}
+	if c.Origin != "" || *c.QuoteMargin != 72 {
+		t.Errorf("origin %q, margin %d", c.Origin, *c.QuoteMargin)
 	}
 	if c.GroupOf("local.test") != 0 || c.GroupOf("RU.TEST") != 1 {
 		t.Error("groups")

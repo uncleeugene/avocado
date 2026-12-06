@@ -149,6 +149,14 @@ func (s *Session) readArea(a msgs.Area, scan bool) (stop bool, err error) {
 	}
 	if len(ids) == 0 {
 		s.line("areas.empty")
+		if ok, _ := s.canWrite(a); ok && !scan {
+			s.out("\r\n")
+			yes, err := s.yesNo(s.tr("write.first"), true)
+			if err != nil || !yes {
+				return false, err
+			}
+			return false, s.writeMessage(a, nil)
+		}
 		return false, s.pause()
 	}
 	pos := len(ids) - 1
@@ -158,7 +166,7 @@ func (s *Session) readArea(a msgs.Area, scan bool) (stop bool, err error) {
 			break
 		}
 	}
-	return s.reader(&reading{title: a.Tag, ids: ids, pos: pos, scan: scan})
+	return s.reader(&reading{title: a.Tag, ids: ids, pos: pos, scan: scan, area: &a})
 }
 
 // reading is a list of messages being read.
@@ -169,11 +177,14 @@ type reading struct {
 	scan  bool // part of the new mail scan: the end goes on to the next area
 	// mailbox: show the addresses
 	netmail bool
+	// area is the area read, where replies and new messages go; nil in
+	// the mailbox.
+	area *msgs.Area
 }
 
 // Russian keyboard letters that stand where the reader's keys are, for
 // callers who forgot to switch.
-var russianKeys = map[rune]rune{'т': 'N', 'з': 'P', 'ф': 'A', 'ь': 'M', 'о': 'J', 'й': 'Q', 'ы': 'S', 'л': 'K', 'х': '[', 'ъ': ']'}
+var russianKeys = map[rune]rune{'т': 'N', 'з': 'P', 'ф': 'A', 'ь': 'M', 'о': 'J', 'й': 'Q', 'ы': 'S', 'л': 'K', 'х': '[', 'ъ': ']', 'к': 'R', 'у': 'E'}
 
 // reader shows the messages of a list, one at a time, and moves through
 // them by the caller's keys. stop says the caller quit (in a scan: the
@@ -183,6 +194,10 @@ func (s *Session) reader(rd *reading) (stop bool, err error) {
 	charsets := s.areaCharsets()
 	kludges := false
 	show := true
+	writable := false
+	if rd.area != nil {
+		writable, _ = s.canWrite(*rd.area)
+	}
 	var cur *msgbase.Message
 	for {
 		if show {
@@ -207,6 +222,9 @@ func (s *Session) reader(rd *reading) (stop bool, err error) {
 		}
 		show = true
 		prompt := s.tr("reader.prompt")
+		if writable {
+			prompt += s.tr("reader.prompt_write")
+		}
 		if rd.scan {
 			prompt += s.tr("reader.prompt_scan")
 		}
@@ -255,6 +273,20 @@ func (s *Session) reader(rd *reading) (stop bool, err error) {
 				rd.pos--
 			}
 		case 'A':
+		case 'R', 'E':
+			if !writable {
+				show = false
+				s.out("\r\x1b[K")
+				continue
+			}
+			orig := cur
+			if c == 'E' {
+				orig = nil
+			}
+			if err := s.writeMessage(*rd.area, orig); err != nil {
+				return false, err
+			}
+			s.node.set(func(n *NodeInfo) { n.Doing = "Reading mail" })
 		case 'Q':
 			return true, nil
 		case 'S':

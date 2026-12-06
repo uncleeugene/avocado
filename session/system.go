@@ -15,6 +15,9 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/uncleeugene/ftnkit/compose"
+	"github.com/uncleeugene/ftnkit/mailer"
+
 	"github.com/uncleeugene/avocado/config"
 	"github.com/uncleeugene/avocado/msgs"
 	"github.com/uncleeugene/avocado/term"
@@ -32,6 +35,10 @@ type System struct {
 	Log   *log.Logger
 	// Msgs is motoss's message base; nil when there is none.
 	Msgs *msgs.Base
+	// Template is the template of new messages and replies.
+	Template compose.Template
+	// Toss asks for a toss after callers post.
+	Toss *tosser
 
 	theme   atomic.Pointer[theme.Theme]
 	nodes   nodeTable
@@ -48,7 +55,15 @@ func NewSystem(cfg *config.Config, db *users.DB, th *theme.Theme, lg *log.Logger
 	if err := CheckMenus(th); err != nil {
 		return nil, err
 	}
-	sys := &System{Cfg: cfg, Users: db, Log: lg, started: time.Now()}
+	tmpl, err := compose.LoadTemplate(cfg.Template)
+	if err != nil {
+		return nil, fmt.Errorf("template: %w", err)
+	}
+	sys := &System{Cfg: cfg, Users: db, Log: lg, started: time.Now(), Template: tmpl,
+		Toss: &tosser{delay: tossDelay, poke: cfg.Poke, logf: lg.Printf}}
+	if cfg.Mailer.URL != "" {
+		sys.Toss.mailer = mailer.New(cfg.Mailer.URL, cfg.Mailer.Token)
+	}
 	sys.theme.Store(th)
 	sys.nodes.max = cfg.MaxNodes
 	has, err := db.HasSysop()

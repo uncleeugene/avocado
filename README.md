@@ -28,6 +28,13 @@ The design is in [docs/design.md](docs/design.md), the plan in
 - Message areas on motoss's message base, in groups with read levels;
   the reader (threads, marks, kludges for the sysop); last-read positions
   shared with moread by name.
+- Writing in the areas: replies (R) and new messages (E) from the
+  reader, in the line editor (lines wrap by themselves; `/S` saves, `/A`
+  aborts, `/?` lists the rest), started from a GoldED-style template
+  with the FidoNet quote; MSGID, REPLY, CHRS, TZUTC, tearline and origin.
+  The groups' write levels and write flags, and motoss's read-only areas,
+  say who may write. After a post avocado asks momail for a toss, or
+  raises its poke flag; posts close together make one toss.
 - Each caller's mailbox: netmail to their name at the node's addresses,
   and what they wrote.
 - The new mail scan, offered at login: the caller's letters, then the
