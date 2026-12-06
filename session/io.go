@@ -240,6 +240,8 @@ func (s *Session) macro(name, arg string) (string, bool) {
 			return u.Name, true
 		}
 		return "", true
+	case "VALIDATED":
+		return strconv.Itoa(cfg.ValidatedLevel), true
 	case "LEVEL":
 		if u != nil {
 			return strconv.Itoa(u.Level), true

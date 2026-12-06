@@ -1,0 +1,18 @@
+# The sysop's menu: only the sysop (level 255) sees it, and its tools
+# work for nobody else.
+title: menu.sysop.title
+items:
+  - key: U
+    text: menu.sysop.users
+    do: useredit
+    level: 255
+  - key: H
+    text: menu.sysop.hangup
+    do: hangup
+    level: 255
+  - key: W
+    text: menu.main.who
+    do: who
+  - key: Q
+    text: menu.sysop.back
+    do: back

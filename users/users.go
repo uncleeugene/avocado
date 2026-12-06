@@ -206,6 +206,24 @@ func (d *DB) SetLevel(id int64, level int, flags string) error {
 	return err
 }
 
+// Unlock lifts a lock after wrong passwords.
+func (d *DB) Unlock(id int64) error {
+	_, err := d.db.Exec(`UPDATE users SET locked_until = 0, failed = 0 WHERE id = ?`, id)
+	return err
+}
+
+// Delete removes an account. Its calls stay in the log of calls.
+func (d *DB) Delete(id int64) error {
+	res, err := d.db.Exec(`DELETE FROM users WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // LoginFailed counts a wrong password; after max in a row the account is
 // locked for lock.
 func (d *DB) LoginFailed(id int64, max int, lock time.Duration) error {

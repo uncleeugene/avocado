@@ -18,6 +18,14 @@ func (s *Session) heading(key string) {
 // who lists the callers online now.
 func (s *Session) who() error {
 	s.node.set(func(n *NodeInfo) { n.Doing = "Who is online" })
+	if err := s.whoList(); err != nil {
+		return err
+	}
+	return s.pause()
+}
+
+// whoList shows who is online.
+func (s *Session) whoList() error {
 	s.heading("who.title")
 	var b strings.Builder
 	b.WriteString(s.expand(fmt.Sprintf("|03%s  %s %s %s|07\n",
@@ -37,7 +45,7 @@ func (s *Session) who() error {
 		return err
 	}
 	s.out("\r\n")
-	return s.pause()
+	return nil
 }
 
 // lastCallers lists the last calls.

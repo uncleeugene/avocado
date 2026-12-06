@@ -105,6 +105,7 @@ func (sys *System) Handle(t *term.Term) {
 		}
 		return
 	}
+	n.hangUp = func() { t.Close() }
 	defer sys.nodes.release(n)
 	sys.Log.Printf("node %d: %s call from %s", n.Num, t.Via, t.Remote)
 	s := &Session{sys: sys, t: t, node: n, lang: sys.Cfg.Language}
@@ -137,6 +138,8 @@ type NodeInfo struct {
 type node struct {
 	NodeInfo
 	mu sync.Mutex
+	// hangUp ends the node's call (the sysop's disconnect).
+	hangUp func()
 }
 
 func (n *node) set(f func(*NodeInfo)) {
@@ -198,6 +201,18 @@ func (nt *nodeTable) list() []NodeInfo {
 	nt.mu.Unlock()
 	sort.Slice(out, func(i, j int) bool { return out[i].Num < out[j].Num })
 	return out
+}
+
+// hangUp ends a node's call; false when the node is not in use.
+func (nt *nodeTable) hangUp(num int) bool {
+	nt.mu.Lock()
+	n := nt.nodes[num]
+	nt.mu.Unlock()
+	if n == nil || n.hangUp == nil {
+		return false
+	}
+	n.hangUp()
+	return true
 }
 
 // online finds the node a user is on, other than this one.

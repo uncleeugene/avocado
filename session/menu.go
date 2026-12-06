@@ -26,6 +26,8 @@ var actions = map[string]bool{
 	"areas":       false, // the message areas
 	"newscan":     false, // read the new mail
 	"mailbox":     false, // the caller's netmail
+	"useredit":    false, // the sysop's user editor
+	"hangup":      false, // the sysop ends a node's call
 	"logoff":      false, // leave, after asking
 }
 
@@ -275,6 +277,15 @@ func (s *Session) do(it theme.Item) (redraw bool, err error) {
 		return true, s.newScan()
 	case "mailbox":
 		return true, s.mailbox()
+	case "useredit", "hangup":
+		// The sysop's tools, whatever level a theme gives the item.
+		if !s.isSysop() {
+			return true, nil
+		}
+		if verb == "useredit" {
+			return true, s.userEdit()
+		}
+		return true, s.hangUpNode()
 	}
 	return false, fmt.Errorf("unknown action %q", it.Do)
 }

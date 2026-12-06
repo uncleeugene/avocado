@@ -74,12 +74,18 @@ menu:
     areas: Message areas
     newscan: New mail scan
     mailbox: Your mailbox
+    sysop: Sysop menu
     who: Who is online
     last: Last callers
     users: User list
     info: About this BBS
     settings: Your settings
     logoff: Goodbye (log off)
+  sysop:
+    title: Sysop menu
+    users: Users
+    hangup: Disconnect a node
+    back: Back to the main menu
 
 logoff:
   confirm: "|07Log off now?"
@@ -105,6 +111,7 @@ doing:
   Reading mail: reading mail
   Mailbox: in their mailbox
   New mail scan: reading the new mail
+  Sysop menu: in the sysop menu
 
 last:
   title: Last callers
@@ -205,3 +212,37 @@ scan:
   now: "|07Read them now?"
   none: "|07No new mail."
   done: "|07That is all the new mail."
+
+useredit:
+  title: Users
+  level: Level
+  flags: Flags
+  state: State
+  waiting: waiting
+  locked: locked
+  closed: closed
+  locked_until: "until {time}"
+  calls: Calls
+  created: Signed up
+  choose: "|11User number or name |08(|07Enter: back|08)|11: |15"
+  not_found: "|12No such user.|07"
+  online: "Online now, on node {node}: changes count from their next call."
+  validate: "Validate (level @VALIDATED@)"
+  set_level: Set the level
+  set_flags: Set the flags
+  unlock: Unlock (after wrong passwords)
+  close: Close the account (level 0)
+  password: Set a new password
+  delete: Delete the account
+  level_ask: "|11Level |08(|070-255, 255 is the sysop|08)|11: |15"
+  flags_ask: "|11Flags |08(|07letters A-Z|08)|11: |15"
+  make_sysop: "|12Make |15{name}|12 a sysop, with every right?|07"
+  close_confirm: "|07Close the account of |15{name}|07? They cannot log in until you set a level."
+  delete_confirm: "|12Delete the account of |15{name}|12 for good?|07"
+
+hangup:
+  choose: "|11Node to disconnect |08(|07Enter: back|08)|11: |15"
+  self: "|12That is your own node.|07"
+  no_node: "|12Nobody is on that node.|07"
+  confirm: "|07Disconnect node |15{node}|07 (|15{name}|07)?"
+  done: "|10Node {node} is disconnected.|07"
