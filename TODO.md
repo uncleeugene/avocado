@@ -28,6 +28,13 @@ Design, Section 12: file areas, ZModem, chat, SSH, doors, QWK.
 
 ## Done
 
+### 0.3.1: the modem's speaker (2026-12-06)
+
+[v0.3.1](https://github.com/uncleeugene/avocado/releases/tag/v0.3.1),
+PR #10: with Dial on, the browser terminal plays the call (dial tone,
+touch-tones, ring, answer tone, a V.22bis or V.34 handshake), computed
+in the page; with Sound on it waits for Enter or Call to dial.
+
 ### 0.3.0, the first release (2026-12-06)
 
 [v0.3.0](https://github.com/uncleeugene/avocado/releases/tag/v0.3.0):
