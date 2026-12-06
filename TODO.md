@@ -5,7 +5,7 @@ milestones. Other programs of the suite keep their own TODO.
 
 ## 0.2: reading
 
-Merged 2026-12-06 (PR #2), not released yet: `node.yaml` (the `bbs`
+Merged 2026-12-06 (PR #2), released in 0.3.0: `node.yaml` (the `bbs`
 section), area groups with read levels, the area list, the reader,
 last-read per caller, the mailbox, the new mail scan (also at login), new
 callers starting at the newest messages; the charset choice shown in each
@@ -83,7 +83,7 @@ Design, Section 12: file areas, ZModem, chat, SSH, doors, QWK.
 
 ### 0.1: the two terminals
 
-Merged 2026-12-06 (PR #1); not released yet.
+Merged 2026-12-06 (PR #1); released in 0.3.0.
 
 - `term`: keys, charsets (UTF-8, CP437, CP866, ASCII with
   transliteration), line input.
