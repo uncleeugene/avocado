@@ -77,6 +77,8 @@ func run(path string, lg *log.Logger) error {
 		defer mb.Close()
 		sys.Msgs = mb
 		lg.Printf("message base %s", cfg.MessageBase)
+		// What was posted in the last seconds is not left for later.
+		defer sys.Toss.Now()
 	} else {
 		lg.Printf("no message base (message_base): no message areas")
 	}

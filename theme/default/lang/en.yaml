@@ -112,6 +112,7 @@ doing:
   Mailbox: in their mailbox
   New mail scan: reading the new mail
   Sysop menu: in the sysop menu
+  Writing a message: writing a message
 
 last:
   title: Last callers
@@ -188,6 +189,7 @@ reader:
   marked: "[marked]"
   reply_to: "replies to {n}"
   prompt: "|03N|07ext |03P|07rev |03A|07gain |03[ ]|07 thread |03M|07ark |03J|07ump |03Q|07uit"
+  prompt_write: " |03R|07eply |03E|07nter"
   prompt_scan: " |03S|07kip area"
   prompt_sysop: " |03K|07ludges"
   prompt_end: "|08: |15"
@@ -212,6 +214,36 @@ scan:
   now: "|07Read them now?"
   none: "|07No new mail."
   done: "|07That is all the new mail."
+
+write:
+  title: Writing a message
+  area: "|07Area: |15{area}|07"
+  to: "|11To |08(|07Enter: as shown|08)|11: |15"
+  subject: "|11Subject: |15"
+  first: "|07Write the first message here?"
+  cancelled: "|07The message is not saved."
+  saved: "|10Saved. It goes out with the next toss.|07"
+  failed: "|12The message could not be saved; the sysop can see why in the log.|07"
+  read_only: "|12This area is read-only.|07"
+  not_allowed: "|12You may read this area, but not write in it.|07"
+  no_address: "|12This BBS has no FidoNet address to write from yet.|07"
+
+editor:
+  intro: "|07Type your message; lines wrap by themselves. |15/S|07 saves (or Ctrl-Z), |15/A|07 aborts, |15/?|07 the rest."
+  here: "(you type here)"
+  help: |-
+    |07Commands, each on a line of its own:
+      |15/S|07  save (Ctrl-Z too)        |15/A|07  abort
+      |15/L|07  list the message         |15/C|07  go on typing at the end
+      |15/D n|07 or |15/D n-m|07  delete lines  |15/E n|07  edit line n
+      |15/I n|07  type before line n
+  at_end: "|07Typing goes on at the end."
+  insert: "|07Typing goes before line {n}."
+  deleted: "|07Lines deleted: {n}."
+  bad_line: "|12There are lines 1 to {n}.|07"
+  empty: "|12There is nothing to save yet.|07"
+  full: "|12A message takes at most {n} lines. /S saves it.|07"
+  abort: "|07Throw this message away?"
 
 useredit:
   title: Users

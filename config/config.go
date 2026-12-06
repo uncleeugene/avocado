@@ -69,6 +69,14 @@ func (g AreaGroup) Writable(level int, flags string) bool {
 	return level >= SysopLevel || (g.Readable(level, flags) && level >= g.Write && HasFlags(flags, g.WriteFlags))
 }
 
+// Mailer is momail's API.
+type Mailer struct {
+	// URL is where it is, e.g. http://momail:8080 in Docker.
+	URL string `yaml:"url"`
+	// Token is momail's api_token.
+	Token string `yaml:"token"`
+}
+
 // Config is avocado's configuration.
 type Config struct {
 	// Name is the BBS's name. Default: "avocado BBS".
@@ -92,6 +100,24 @@ type Config struct {
 	// Areas are the area groups callers see. Default: one group with
 	// every area, read at new_user_level, written at validated_level.
 	Areas []AreaGroup `yaml:"areas"`
+	// Origin is the origin line's text in echomail; the address is
+	// added after it. Default: the BBS's name.
+	Origin string `yaml:"origin"`
+	// Tearline is the text after "--- ". Default: "avocado <version>".
+	Tearline string `yaml:"tearline"`
+	// Template is a GoldED-style template file for new messages and
+	// replies. Default: the built-in one.
+	Template string `yaml:"template"`
+	// QuoteMargin wraps quoted lines to this width; 0 does not wrap.
+	// Default: 72.
+	QuoteMargin *int `yaml:"quote_margin"`
+
+	// Mailer is momail's API, asked for a toss after callers post.
+	Mailer Mailer `yaml:"mailer"`
+	// Poke is the flag file made to ask for a toss when there is no
+	// mailer API or it cannot be reached. From node.yaml:
+	// <paths.flags>/moread.poke, which momail watches.
+	Poke string `yaml:"poke"`
 
 	// TelnetListen is the telnet address; "off" turns telnet off.
 	// Default: :2323.
@@ -213,6 +239,19 @@ func (c *Config) fill(dir string) error {
 	if c.MessageBase != "" && !filepath.IsAbs(c.MessageBase) {
 		c.MessageBase = filepath.Join(dir, c.MessageBase)
 	}
+	for _, p := range []*string{&c.Template, &c.Poke} {
+		if *p != "" && !filepath.IsAbs(*p) {
+			*p = filepath.Join(dir, *p)
+		}
+	}
+	if c.QuoteMargin == nil {
+		m := 72
+		c.QuoteMargin = &m
+	}
+	if *c.QuoteMargin < 0 {
+		return fmt.Errorf("quote_margin: %d is less than 0", *c.QuoteMargin)
+	}
+	c.Mailer.URL = strings.TrimRight(c.Mailer.URL, "/")
 	if c.MessageCharset == "" {
 		c.MessageCharset = "CP866"
 	}

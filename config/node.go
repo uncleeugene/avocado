@@ -70,12 +70,40 @@ func FromNode(data []byte, path string) ([]byte, error) {
 		}
 		setKey(out, "message_base", scalar(p))
 	}
-	// The bbs section wins, key by key. Its relative paths are taken from
-	// the file's folder, as the shared ones are.
+	// The toss after posting: momail's API when it serves one, and the
+	// poke flag momail watches (moread's: one flag, one toss).
+	if v := valueOf(paths, "flags"); v != nil && v.Value != "" {
+		p := v.Value
+		if !filepath.IsAbs(p) {
+			p = filepath.Join(dir, p)
+		}
+		setKey(out, "poke", scalar(filepath.Join(p, "moread.poke")))
+	}
+	ml := &yaml.Node{Kind: yaml.MappingNode}
+	mailer := valueOf(root, "mailer")
+	if port := valueOf(mailer, "api_port"); port != nil && port.Value != "" && port.Value != "0" {
+		setKey(ml, "url", scalar("http://127.0.0.1:"+port.Value))
+		if tok := valueOf(mailer, "api_token"); tok != nil {
+			setKey(ml, "token", tok)
+		}
+	}
+	// The bbs section wins, key by key, in mailer too (bbs.mailer.url
+	// alone, the mailer's name in Docker, keeps the token). Its relative
+	// paths are taken from the file's folder, as the shared ones are.
 	if bbs != nil {
 		for i := 0; i+1 < len(bbs.Content); i += 2 {
-			setKey(out, bbs.Content[i].Value, bbs.Content[i+1])
+			k, v := bbs.Content[i].Value, bbs.Content[i+1]
+			if k == "mailer" && v.Kind == yaml.MappingNode {
+				for j := 0; j+1 < len(v.Content); j += 2 {
+					setKey(ml, v.Content[j].Value, v.Content[j+1])
+				}
+				continue
+			}
+			setKey(out, k, v)
 		}
+	}
+	if len(ml.Content) > 0 {
+		setKey(out, "mailer", ml)
 	}
 
 	var buf bytes.Buffer

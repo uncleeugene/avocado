@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/uncleeugene/ftnkit/compose"
+	"github.com/uncleeugene/motoss/ftn"
 	"github.com/uncleeugene/motoss/msgbase"
 
 	"github.com/uncleeugene/avocado/internal/testbase"
@@ -131,4 +133,55 @@ func must[T any](v T, err error) T {
 		panic(err)
 	}
 	return v
+}
+
+// A posted message is local mail with a fresh MSGID, read by its writer,
+// who stays caught up only if they were.
+func TestPost(t *testing.T) {
+	b, err := Open(testbase.Scratch(t), "CP866")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	areas, _ := b.Areas("Ann Example")
+	local, echo := areas[0], areas[2]
+	from, _ := ftn.ParseAddr("2:9999/1")
+	b.CatchUp("Ann Example")
+	post := func(a Area, body string, writer ...string) *msgbase.Message {
+		t.Helper()
+		w := "Ann Example"
+		if len(writer) > 0 {
+			w = writer[0]
+		}
+		m, err := b.Post(compose.Outgoing{AreaID: a.ID, From: w, To: "All", Subject: "Hi",
+			FromAddr: from, Body: body, Origin: "Test BBS", Charset: "CP866", Tearline: "avocado test"}, w)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	m := post(local, "Привет\n")
+	got, _ := b.Get(m.ID)
+	if got.State != msgbase.LocalNew || !strings.HasPrefix(got.MsgID, "2:9999/1 ") || got.Charset != "CP866" {
+		t.Errorf("posted: %+v", got)
+	}
+	_, lines := b.Decode(got, "")
+	if text := strings.Join(Body(lines), "|"); text != "Привет" {
+		t.Errorf("body %q", text)
+	}
+	if f, _ := b.Flags("Ann Example", m.ID); f&msgbase.FlagRead == 0 {
+		t.Error("not read by its writer")
+	}
+	if m2 := post(local, "again"); m2.MsgID == m.MsgID {
+		t.Error("the same MSGID twice")
+	}
+	areas, _ = b.Areas("Ann Example")
+	if areas[0].New != 0 {
+		t.Errorf("own messages new: %+v", areas[0])
+	}
+	// Bob has not read the echo: his post does not skip it.
+	post(echo, "x", "Bob")
+	if a, _ := b.Areas("Bob"); a[2].HighID != 0 {
+		t.Errorf("Bob's echo: %+v", a[2])
+	}
 }

@@ -42,6 +42,22 @@ message_charset: CP866
 #     write: 20
 #     write_flags: F       # only those you give F may post to FidoNet
 
+# Writing. The origin line's text (the address is added). Default: name.
+# origin: Jazz Station BBS, Bay Side
+# The tearline's text. Default: "avocado <version>".
+# tearline: avocado
+# A GoldED-style template for new messages and replies. Default: built in.
+# template: /home/ftn/bbs-template.tpl
+# Quoted lines wrap to this width; 0 does not wrap. Default: 72.
+# quote_margin: 72
+# After a post, avocado asks for a toss: through momail's API (in
+# node.yaml: mailer.api_port and api_token, filled in), else with the poke
+# flag momail watches (node.yaml: <paths.flags>/moread.poke).
+# mailer:
+#   url: http://127.0.0.1:8081
+#   token: change-me
+# poke: /home/ftn/flags/moread.poke
+
 # Where callers come in; "off" turns one off.
 telnet_listen: ":2323"
 web_listen: ":8070"

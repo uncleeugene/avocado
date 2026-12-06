@@ -26,10 +26,23 @@ Left for 0.2:
 
 ## 0.3: writing
 
-Enforce the groups' `write` level and `write_flags`, and motoss's
-read-only areas. The full-screen and line editors, replies and new messages, private
-messages between callers, premoderated netmail (the sysop menu's
-approve/reject), the toss after posting.
+On `feature/0.3`, not merged yet: the groups' `write` level and
+`write_flags`, and motoss's read-only areas, enforced; replies (R) and
+new messages (E) from the reader, and the first message of an empty area;
+the line editor; templates and quoting from ftnkit; MSGID, REPLY, CHRS,
+TZUTC, tearline, origin; the toss after posting (momail's API, else the
+poke flag; posts within 20 seconds make one toss). New keys: `origin`,
+`tearline`, `template`, `quote_margin`, `mailer`, `poke`.
+
+Left for 0.3:
+
+- **The full-screen editor** for ANSI callers (arrows, Ins/Del, word
+  wrap, a quote window, Ctrl-Z to save, Esc for a menu), and the editor
+  choice in the settings.
+- **Private messages** between callers, and replies in the mailbox.
+- **Netmail out**, premoderated: held in avocado's database, approved or
+  rejected in the sysop menu; `moderate_netmail: false`.
+- **monode:** the new keys in node.reference.yaml.
 
 ## Later
 
