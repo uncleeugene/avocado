@@ -1,10 +1,10 @@
 // The page around the terminal: connecting, the keyboard, the settings
-// bar (speed, font, dialing, CRT), and the font's credit.
+// bar (speed, font, dialing and its sound, CRT), and the font's credit.
 'use strict';
 
 const $ = (id) => document.getElementById(id);
 
-const settings = Object.assign({ speed: 0, font: 'vga8x16', dial: false, crt: false },
+const settings = Object.assign({ speed: 0, font: 'vga8x16', dial: false, sound: true, crt: false },
     JSON.parse(localStorage.getItem('avocado') || '{}'));
 const save = () => localStorage.setItem('avocado', JSON.stringify(settings));
 
@@ -98,7 +98,11 @@ async function call() {
         term.write('OK\r\n');
         await typeLocal('ATDT ' + location.host + '\r\n', 40);
         status('Dialing…');
-        await sleep(1800);
+        // The modem's speaker, if the browser lets the page make sound;
+        // else a quiet wait.
+        const heard = settings.sound && typeof Modem !== 'undefined' &&
+            await Modem.play(location.host, settings.speed, status).catch(() => false);
+        if (!heard) await sleep(1800);
         const bps = settings.speed || 33600;
         term.write('CONNECT ' + bps + '\r\n');
         await sleep(400);
@@ -173,12 +177,15 @@ async function start() {
     $('speed').value = String(settings.speed);
     $('font').value = settings.font;
     $('dial').checked = settings.dial;
+    $('sound').checked = settings.sound;
+    $('sound').disabled = !settings.dial;
     $('crtfx').checked = settings.crt;
     document.body.classList.toggle('crt', settings.crt);
 
     $('speed').onchange = () => { settings.speed = Number($('speed').value); save(); if (!settings.speed && queue.length) { for (const b of queue) term.write(b); queue = []; } };
     $('font').onchange = async () => { settings.font = $('font').value; save(); term.setFont(await loadFont(settings.font)); fit(); };
-    $('dial').onchange = () => { settings.dial = $('dial').checked; save(); };
+    $('dial').onchange = () => { settings.dial = $('dial').checked; $('sound').disabled = !settings.dial; save(); };
+    $('sound').onchange = () => { settings.sound = $('sound').checked; save(); };
     $('crtfx').onchange = () => { settings.crt = $('crtfx').checked; save(); document.body.classList.toggle('crt', settings.crt); };
     $('call').onclick = () => call();
     $('about-btn').onclick = () => { $('credit').textContent = term.font.credit; $('about').showModal(); };
@@ -219,7 +226,10 @@ async function start() {
 
     window.addEventListener('resize', fit);
     fit();
-    call();
+    // Browsers make sound only after the caller does something: with the
+    // modem's speaker on, the caller dials.
+    if (settings.dial && settings.sound) term.write('Press Enter or click Call to dial.\r\n');
+    else call();
 }
 
 start();
