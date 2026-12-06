@@ -1,7 +1,9 @@
 package users
 
 import (
+	"database/sql"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -64,5 +66,31 @@ func TestUnlockAndDelete(t *testing.T) {
 	}
 	if err := d.Delete(u.ID); err != ErrNotFound {
 		t.Errorf("twice: %v", err)
+	}
+}
+
+// A database from before line_editor gets the column, and keeps its users.
+func TestAddedColumns(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "users.sqlite")
+	old, err := sql.Open("sqlite", "file:"+path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.Exec(strings.Replace(schema, ",\n    line_editor   INTEGER NOT NULL DEFAULT 0", "", 1))
+	old.Exec(`INSERT INTO users (name, name_key, password, level, created_at) VALUES ('Ann', 'ann', 'x', 20, 1)`)
+	old.Close()
+	d, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	u, err := d.ByName("ann")
+	if err != nil || u.LineEditor {
+		t.Fatalf("%v %+v", err, u)
+	}
+	u.LineEditor = true
+	d.SaveSettings(u)
+	if u, _ = d.ByName("ann"); !u.LineEditor {
+		t.Error("not saved")
 	}
 }

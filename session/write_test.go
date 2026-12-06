@@ -19,7 +19,7 @@ func TestWriting(t *testing.T) {
 	sys.Cfg.Address = "2:9999/1"
 	sys.Toss.poke = filepath.Join(t.TempDir(), "moread.poke")
 	sys.Toss.delay = 50 * time.Millisecond
-	sys.Users.Create(&users.User{Name: "Ann Example", Level: 20, Hotkeys: true, Pager: true}, "secret12")
+	sys.Users.Create(&users.User{Name: "Ann Example", Level: 20, Hotkeys: true, Pager: true, LineEditor: true}, "secret12")
 	c := call(t, sys, "web")
 	c.expect("Language:")
 	c.typeText("1")

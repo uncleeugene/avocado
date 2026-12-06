@@ -156,6 +156,11 @@ func (s *Session) settings() error {
 		item("5", "settings.pager", onOff(u.Pager))
 		item("6", "settings.location", u.Location)
 		item("7", "settings.password", "********")
+		editor := s.tr("settings.editor_full")
+		if u.LineEditor {
+			editor = s.tr("settings.editor_line")
+		}
+		item("8", "settings.editor", editor)
 		item("Q", "settings.back", "")
 		s.say("\r\n" + s.tr("menu.prompt"))
 		k, err := s.key()
@@ -209,6 +214,8 @@ func (s *Session) settings() error {
 				return err
 			}
 			continue
+		case '8':
+			u.LineEditor = !u.LineEditor
 		default:
 			continue
 		}

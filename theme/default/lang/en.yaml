@@ -148,6 +148,9 @@ settings:
   pager: "\"More?\" on long pages"
   location: Location
   password: Password
+  editor: Message editor
+  editor_full: full-screen
+  editor_line: line by line
   back: Back
   password_old: "|11Your password now: |15"
   password_changed: "|10Password changed.|07"
@@ -244,6 +247,25 @@ editor:
   empty: "|12There is nothing to save yet.|07"
   full: "|12A message takes at most {n} lines. /S saves it.|07"
   abort: "|07Throw this message away?"
+
+fse:
+  keys: "Ctrl-Z save  Esc menu  Ctrl-Q quote  Ctrl-Y delete line"
+  menu: "S save  A abort  Q quote  H help  Esc back to the text"
+  abort: "Throw this message away? (y/N)"
+  empty: "There is nothing to save yet."
+  no_quote: "There is nothing to quote."
+  quote_keys: "Space mark  A all  Enter put in  Esc back"
+  help: |-
+    |15The full-screen editor|07
+
+      |15Arrows, Home, End, PgUp, PgDn|07  move around
+      |15Ins|07 or |15Ctrl-V|07   insert or overtype
+      |15Backspace, Del|07   delete; at the start or end of a line, join lines
+      |15Enter|07            a new line (lines wrap by themselves)
+      |15Ctrl-Y|07           delete the line
+      |15Ctrl-Q|07           the quote window: Space marks lines, Enter puts them in
+      |15Ctrl-Z|07           save
+      |15Esc|07              the menu: save, abort, quote, help
 
 useredit:
   title: Users

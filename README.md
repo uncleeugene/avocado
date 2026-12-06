@@ -29,8 +29,12 @@ The design is in [docs/design.md](docs/design.md), the plan in
   the reader (threads, marks, kludges for the sysop); last-read positions
   shared with moread by name.
 - Writing in the areas: replies (R) and new messages (E) from the
-  reader, in the line editor (lines wrap by themselves; `/S` saves, `/A`
-  aborts, `/?` lists the rest), started from a GoldED-style template
+  reader. ANSI callers get the full-screen editor: paragraphs re-wrap as
+  you edit, Ins/overtype, Ctrl-Y deletes a line, Ctrl-Q opens a quote
+  window to pick quoted lines, Ctrl-Z saves, Esc has a menu (save,
+  abort, quote, help). Others, and those who choose it in the settings,
+  get the line editor (`/S` saves, `/A` aborts, `/?` lists the rest).
+  Both start from a GoldED-style template
   with the FidoNet quote; MSGID, REPLY, CHRS, TZUTC, tearline and origin.
   The groups' write levels and write flags, and motoss's read-only areas,
   say who may write. After a post avocado asks momail for a toss, or
