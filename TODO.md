@@ -26,7 +26,8 @@ Left for 0.2:
 
 ## 0.3: writing
 
-Merged 2026-12-06, not released yet:
+Released as 0.3.0 on 2026-12-06 (the first release; it has 0.1 and 0.2
+too):
 
 - **Posting** (PR #6): the groups' `write` level and `write_flags`, and
   motoss's read-only areas, enforced; replies (R) and new messages (E)
