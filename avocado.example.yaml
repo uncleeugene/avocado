@@ -65,6 +65,11 @@ web_listen: ":8070"
 # web_origins: ["https://bbs.example.org"]
 # Proxies whose X-Forwarded-For names the caller. Default: this machine.
 # trusted_proxies: ["127.0.0.1", "::1"]
+# Telnet through a proxy (nginx's stream module with proxy_protocol on,
+# HAProxy with send-proxy): the caller's address comes from the PROXY
+# header the trusted proxies send. A trusted address that sends no header
+# within a second is a caller of its own. Default: false.
+# telnet_proxy_protocol: true
 
 # users.sqlite goes here (relative to this file).
 data_dir: data

@@ -122,6 +122,10 @@ type Config struct {
 	// TelnetListen is the telnet address; "off" turns telnet off.
 	// Default: :2323.
 	TelnetListen string `yaml:"telnet_listen"`
+	// TelnetProxyProtocol takes the caller's address from the PROXY
+	// header (v1 or v2) that a trusted proxy (TrustedProxies) sends, as
+	// nginx's stream module does with proxy_protocol on. Default: false.
+	TelnetProxyProtocol bool `yaml:"telnet_proxy_protocol"`
 	// WebListen is the browser terminal's address; "off" turns it off.
 	// Default: :8070.
 	WebListen string `yaml:"web_listen"`
@@ -130,7 +134,8 @@ type Config struct {
 	// name. The page's own origin is always allowed.
 	WebOrigins []string `yaml:"web_origins"`
 	// TrustedProxies are the reverse proxies (addresses or ranges) whose
-	// X-Forwarded-For gives the caller's address. Default: this machine.
+	// X-Forwarded-For (and, with TelnetProxyProtocol, PROXY header) gives
+	// the caller's address. Default: this machine.
 	TrustedProxies []string `yaml:"trusted_proxies"`
 
 	// DataDir holds users.sqlite. Default: ./data.

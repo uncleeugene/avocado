@@ -44,6 +44,13 @@ Left for 0.3:
   rejected in the sysop menu; `moderate_netmail: false`.
 - **monode:** the new keys in node.reference.yaml.
 
+## Telnet behind a proxy
+
+On `feature/proxy-protocol`, not merged yet: `telnet_proxy_protocol`
+reads the PROXY header (v1, v2) from `trusted_proxies`, so callers
+through nginx's stream module keep their own address. monode's
+node.reference.yaml needs the key.
+
 ## Later
 
 Design, Section 12: file areas, ZModem, chat, SSH, doors, QWK.
