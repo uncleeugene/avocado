@@ -27,7 +27,7 @@ import (
 )
 
 // Version is avocado's version.
-var Version = "0.2.0-dev"
+var Version = "0.3.0"
 
 func main() {
 	path := flag.String("c", "", "the configuration file: avocado.yaml or the node's node.yaml (default: $AVOCADO_CONFIG, $FTN_CONFIG, ./avocado.yaml, then node.yaml in ~/.config/ftn and /etc/ftn)")
