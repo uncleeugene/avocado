@@ -37,3 +37,32 @@ func TestUsers(t *testing.T) {
 		t.Error("no sysop yet")
 	}
 }
+
+func TestUnlockAndDelete(t *testing.T) {
+	d, err := Open(filepath.Join(t.TempDir(), "users.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	u := &User{Name: "Ann", Level: 10}
+	d.Create(u, "secret12")
+	for i := 0; i < 3; i++ {
+		d.LoginFailed(u.ID, 3, time.Hour)
+	}
+	if got, _ := d.ByID(u.ID); got.LockedUntil.IsZero() {
+		t.Fatal("not locked")
+	}
+	d.Unlock(u.ID)
+	if got, _ := d.ByID(u.ID); !got.LockedUntil.IsZero() || got.Failed != 0 {
+		t.Errorf("still locked: %+v", got)
+	}
+	if err := d.Delete(u.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.ByID(u.ID); err != ErrNotFound {
+		t.Errorf("after delete: %v", err)
+	}
+	if err := d.Delete(u.ID); err != ErrNotFound {
+		t.Errorf("twice: %v", err)
+	}
+}

@@ -18,6 +18,10 @@ Left for 0.2:
 - **monode:** a third container, telnet published as `23:2323`, the web
   terminal on `127.0.0.1:8070` (monode's TODO). Needs the repository to
   be fetchable: public, or built another way.
+- **Sysop menu (on `feature/sysop-menu`, not merged yet):** the user
+  editor and disconnecting a node.
+- **Flags on area groups** (`flags: P`), so access can follow a flag as
+  well as a level.
 - **Try it** on a real base, by hand in SyncTERM, PuTTY, plain telnet and
   a CP866 terminal.
 

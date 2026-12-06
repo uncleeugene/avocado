@@ -1,6 +1,7 @@
 # The main menu. Texts are keys of the language files (lang/*.yaml), or
 # plain text. Actions: menu NAME, back, screen NAME, areas, newscan,
-# mailbox, who, lastcallers, userlist, info, settings, logoff. An item with a level (0-255) or flags
+# mailbox, who, lastcallers, userlist, info, settings, logoff; for the
+# sysop: useredit, hangup. An item with a level (0-255) or flags
 # (letters) shows only to callers who have them.
 title: menu.main.title
 header: BANNER
@@ -32,3 +33,7 @@ items:
   - key: G
     text: menu.main.logoff
     do: logoff
+  - key: "*"
+    text: menu.main.sysop
+    do: menu sysop
+    level: 255

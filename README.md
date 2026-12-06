@@ -32,6 +32,10 @@ The design is in [docs/design.md](docs/design.md), the plan in
   and what they wrote.
 - The new mail scan, offered at login: the caller's letters, then the
   areas with new messages.
+- The sysop menu (`*` in the main menu, level 255 only): the users, those
+  waiting for validation first, to validate, set level and flags, unlock,
+  close, give a new password or delete; disconnecting a node. Every change
+  goes to the log.
 - Themes: ANSI screens, YAML menus and texts, over the built-in ones.
 
 ## Running it
