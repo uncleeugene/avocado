@@ -5,22 +5,20 @@ milestones. Other programs of the suite keep their own TODO.
 
 ## 0.2: reading
 
-Needs, in other repos:
+Built on `feature/0.2` (2026-12-06), not merged or released yet:
+`node.yaml` (the `bbs` section), area groups with read levels, the area
+list, the reader, last-read per caller, the mailbox, the new mail scan
+(also at login), new callers starting at the newest messages.
 
-- **The shared module:** [ftnkit](https://github.com/uncleeugene/ftnkit)
-  is up with moread's `charset`, `compose` and `mailer` (2026-12-06);
-  moread's switch to it is PR #5 there. avocado imports it from 0.2 on.
-  The message base library (`ftn`, `msgbase`, `sqlitebase`, `nodelist`
-  from motoss) may follow later, as its own piece of work.
-- **`bbs` in `node.yaml`:** done (2026-12-06): node configuration 1.1 in
-  motoss's spec (3.4), accepted by momail 0.8.3-alpha, motoss 0.4.2 and
-  moread 0.6.4; monode builds them, and node.reference.yaml has the
-  section with 0.1's keys. avocado itself reads it from 0.2.
+Left for 0.2:
+
 - **monode:** a third container, telnet published as `23:2323`, the web
-  terminal on `127.0.0.1:8070` (monode's TODO).
-
-Then: area groups with levels, the area list, the reader, the new mail
-scan, last-read per user, the mailbox.
+  terminal on `127.0.0.1:8070` (monode's TODO). Needs the repository to
+  be fetchable: public, or built another way.
+- **monode's node.reference.yaml:** the new `bbs` keys (`message_charset`,
+  `areas`, `addresses`).
+- **Try it** on a real base, by hand in SyncTERM, PuTTY, plain telnet and
+  a CP866 terminal.
 
 ## 0.3: writing
 
@@ -34,10 +32,17 @@ Design, Section 12: file areas, ZModem, chat, SSH, doors, QWK.
 
 ## Done
 
+### Prerequisites for 0.2, in other repos (2026-12-06)
+
+- [ftnkit](https://github.com/uncleeugene/ftnkit) v0.1.0 with moread's
+  `charset`, `compose` and `mailer`; moread 0.6.3 uses it, avocado too.
+- The `bbs` section: node configuration 1.1 in motoss's spec (3.4),
+  accepted by momail 0.8.3-alpha, motoss 0.4.2 and moread 0.6.4; monode
+  builds them and its node.reference.yaml has the section.
+
 ### 0.1: the two terminals
 
 Merged 2026-12-06 (PR #1); not released yet.
-
 
 - `term`: keys, charsets (UTF-8, CP437, CP866, ASCII with
   transliteration), line input.

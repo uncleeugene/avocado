@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/uncleeugene/avocado/config"
+	"github.com/uncleeugene/avocado/msgs"
 	"github.com/uncleeugene/avocado/term"
 	"github.com/uncleeugene/avocado/theme"
 	"github.com/uncleeugene/avocado/users"
@@ -29,6 +30,8 @@ type System struct {
 	Cfg   *config.Config
 	Users *users.DB
 	Log   *log.Logger
+	// Msgs is motoss's message base; nil when there is none.
+	Msgs *msgs.Base
 
 	theme   atomic.Pointer[theme.Theme]
 	nodes   nodeTable

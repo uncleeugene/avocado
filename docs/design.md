@@ -323,6 +323,12 @@ tables with the user's name as `reader` (the spec names this case). The
 sysop's own account and moread then share positions when their names are
 the same, which is what a sysop wants.
 
+**New** in an area means after the caller's highest read message
+(`high_id`), as BBSes count it; reading sets the read flag too, so moread
+shows the same. A new caller's positions start at the newest message of
+every area, so they are not met by years of mail. In the mailbox, new
+means letters to the caller without the read flag.
+
 ### 7.2 What callers see
 
 The `bbs` configuration (Section 9) lists **area groups**, each with

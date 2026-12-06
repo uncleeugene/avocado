@@ -227,7 +227,7 @@ func (s *Session) afterLogin() error {
 			return err
 		}
 	}
-	return nil
+	return s.mailAtLogin()
 }
 
 // setLimit works out when the caller's time is up: the minutes left of

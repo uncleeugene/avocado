@@ -2,13 +2,13 @@
 
 A bulletin board system for the FidoNet node suite (momail, motoss,
 moread): callers reach it by telnet or in a web browser, on a terminal
-drawn the old way, and (from 0.2) read and write the node's echomail and
-netmail.
+drawn the old way, and read the node's echomail and netmail (writing
+comes in 0.3).
 
 The design is in [docs/design.md](docs/design.md), the plan in
 [TODO.md](TODO.md).
 
-## What 0.1 does
+## What it does
 
 - Telnet with option negotiation (echo, window size, terminal type) and
   a cursor probe that guesses UTF-8 or a code page; callers can pick
@@ -23,6 +23,13 @@ The design is in [docs/design.md](docs/design.md), the plan in
   limit per address.
 - Who is online, last callers, the user list, system info and the
   caller's settings.
+- Message areas on motoss's message base, in groups with read levels;
+  the reader (threads, marks, kludges for the sysop); last-read positions
+  shared with moread by name.
+- Each caller's mailbox: netmail to their name at the node's addresses,
+  and what they wrote.
+- The new mail scan, offered at login: the caller's letters, then the
+  areas with new messages.
 - Themes: ANSI screens, YAML menus and texts, over the built-in ones.
 
 ## Running it
@@ -33,9 +40,16 @@ cp avocado.example.yaml avocado.yaml   # set name and sysop
 ./avocado
 ```
 
-It finds its configuration with `-c`, then `$AVOCADO_CONFIG`, then
-`avocado.yaml`. By default telnet listens on port 2323 and the browser
+It finds its configuration with `-c`, then `$AVOCADO_CONFIG`,
+`$FTN_CONFIG`, `avocado.yaml`, then the suite's `node.yaml` in
+`~/.config/ftn/` and `/etc/ftn/`. In `node.yaml` its settings are the
+`bbs` section, and it takes the node's name, sysop, location, addresses
+and message base from the shared sections (motoss's node configuration
+spec, version 1.1). By default telnet listens on port 2323 and the browser
 terminal on http://localhost:8070.
+
+Without `message_base` there are no message areas; everything else
+works.
 
 On the first start avocado writes a setup code in its log. Call in, log
 in with the sysop's name from the configuration, and give the code to

@@ -169,6 +169,12 @@ func (s *Session) signup(name string) error {
 		return err
 	}
 	s.sys.Log.Printf("node %d: new user %s (%s), level %d", s.node.Num, u.Name, u.Location, u.Level)
+	// A new caller starts at the newest message of every area.
+	if s.sys.Msgs != nil {
+		if err := s.sys.Msgs.CatchUp(u.Name); err != nil {
+			s.sys.Log.Printf("node %d: last-read positions of %s: %v", s.node.Num, u.Name, err)
+		}
+	}
 	s.user, s.newUser = u, true
 	s.line("signup.welcome", "name", u.Name)
 	return nil

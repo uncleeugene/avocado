@@ -1,10 +1,19 @@
 # The main menu. Texts are keys of the language files (lang/*.yaml), or
-# plain text. Actions: menu NAME, back, screen NAME, who, lastcallers,
-# userlist, info, settings, logoff. An item with a level (0-255) or flags
+# plain text. Actions: menu NAME, back, screen NAME, areas, newscan,
+# mailbox, who, lastcallers, userlist, info, settings, logoff. An item with a level (0-255) or flags
 # (letters) shows only to callers who have them.
 title: menu.main.title
 header: BANNER
 items:
+  - key: A
+    text: menu.main.areas
+    do: areas
+  - key: N
+    text: menu.main.newscan
+    do: newscan
+  - key: M
+    text: menu.main.mailbox
+    do: mailbox
   - key: W
     text: menu.main.who
     do: who
