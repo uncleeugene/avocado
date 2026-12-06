@@ -16,9 +16,9 @@ new keys, and avocado loads it.
 
 Left for 0.2:
 
-- **monode:** a third container, telnet published as `23:2323`, the web
-  terminal on `127.0.0.1:8070` (monode's TODO). Needs the repository to
-  be fetchable: public, or built another way.
+- **monode:** the container is on monode's `feature/avocado` (behind
+  the `bbs` profile); the repository is public since 2026-12-06, with the
+  MIT license.
 - **Flags on area groups (on `feature/area-flags`, not merged yet):**
   `flags` to see a group, `write_flags` to write in it (from 0.3).
 - **Try it** on a real base, by hand in SyncTERM, PuTTY, plain telnet and
