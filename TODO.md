@@ -12,9 +12,11 @@ Needs, in other repos:
   moread's switch to it is PR #5 there. avocado imports it from 0.2 on.
   The message base library (`ftn`, `msgbase`, `sqlitebase`, `nodelist`
   from motoss) may follow later, as its own piece of work.
-- **`bbs` in `node.yaml`:** added to motoss's node configuration spec,
-  and accepted (ignored) by momail, motoss and moread, each released,
-  before a `node.yaml` with it loads anywhere (their TODOs).
+- **`bbs` in `node.yaml`:** in motoss's node configuration spec (1.1,
+  section 3.4) and accepted by momail, motoss and moread: PRs momail #23,
+  motoss #7, moread #6 (2026-12-06). Each must be released (momail
+  0.8.3-alpha, motoss 0.4.2, moread 0.6.4) before a `node.yaml` with it
+  loads anywhere; then monode builds them.
 - **monode:** a third container, telnet published as `23:2323`, the web
   terminal on `127.0.0.1:8070` (monode's TODO).
 
