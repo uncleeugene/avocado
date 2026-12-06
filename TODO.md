@@ -16,9 +16,9 @@ new keys, and avocado loads it.
 
 Left for 0.2:
 
-- **monode:** the container is on monode's `feature/avocado` (behind
-  the `bbs` profile); the repository is public since 2026-12-06, with the
-  MIT license.
+- **monode:** the container is in monode (PR #4, merged 2026-12-06),
+  behind the `bbs` profile; the repository is public since 2026-12-06,
+  with the MIT license.
 - **Flags on area groups (on `feature/area-flags`, not merged yet):**
   `flags` to see a group, `write_flags` to write in it (from 0.3).
 - **Try it** on a real base, by hand in SyncTERM, PuTTY, plain telnet and
