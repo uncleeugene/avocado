@@ -43,12 +43,10 @@ Merged 2026-12-06, not released yet:
 - **Private messages** (PR #9): W in the mailbox, R on a letter from a
   caller; stored as received netmail from and to the main address; the
   recipient, if online, is told at the next menu; `private_level`.
+- monode's node.reference.yaml has the new keys.
 
 Left:
 
-- **monode:** the new keys in node.reference.yaml (`origin`, `tearline`,
-  `template`, `quote_margin`, `mailer`, `poke`, `private_level`,
-  `telnet_proxy_protocol`).
 - **Try it** by hand: posting through a real toss, both editors in
   SyncTERM, PuTTY and plain telnet.
 
