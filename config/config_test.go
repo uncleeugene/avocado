@@ -109,3 +109,40 @@ func TestAreaGroups(t *testing.T) {
 		}
 	}
 }
+
+func TestGroupAccess(t *testing.T) {
+	c, err := Load(write(t, `areas:
+  - {name: Local, areas: [LOCAL.*], read: 10, write: 10}
+  - {name: Private, areas: [PRIV.*], read: 10, write: 10, flags: p}
+  - {name: FidoNet, areas: ["*"], read: 20, write: 20, write_flags: F}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	local, priv, fido := c.Areas[0], c.Areas[1], c.Areas[2]
+	if priv.Flags != "P" || fido.WriteFlags != "F" {
+		t.Errorf("flags not upper case: %+v", c.Areas)
+	}
+	for _, x := range []struct {
+		g           AreaGroup
+		level       int
+		flags       string
+		read, write bool
+	}{
+		{local, 10, "", true, true},
+		{local, 5, "", false, false},
+		{priv, 20, "", false, false},
+		{priv, 20, "xp", true, true},
+		{fido, 10, "F", false, false},
+		{fido, 20, "", true, false},
+		{fido, 20, "AF", true, true},
+		{priv, 255, "", true, true},
+	} {
+		if r, w := x.g.Readable(x.level, x.flags), x.g.Writable(x.level, x.flags); r != x.read || w != x.write {
+			t.Errorf("%s, level %d %q: read %v write %v", x.g.Name, x.level, x.flags, r, w)
+		}
+	}
+	if _, err := Load(write(t, "areas: [{name: X, areas: [\"*\"], flags: \"1\"}]\n")); err == nil || !strings.Contains(err.Error(), "letters A-Z") {
+		t.Errorf("bad flags: %v", err)
+	}
+}

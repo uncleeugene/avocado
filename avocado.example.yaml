@@ -21,17 +21,26 @@ location: Your City, Your Country
 message_charset: CP866
 # Area groups: tags with * and ? wildcards; an area is in the first group
 # that lists it, and areas no group lists are not shown. Netmail is each
-# caller's mailbox, never an area. Default: one group with every area,
-# read at new_user_level, written at validated_level.
+# caller's mailbox, never an area. read and write are the levels needed;
+# flags are letters a caller needs besides to see the group at all, and
+# write_flags besides to write (the sysop gives flags in the sysop menu;
+# the sysop passes every check). Default: one group with every area, read
+# at new_user_level, written at validated_level.
 # areas:
 #   - name: Local
 #     areas: [LOCAL.*]
 #     read: 10
 #     write: 10
+#   - name: Friends only
+#     areas: [PRIVATE.*]
+#     read: 20
+#     write: 20
+#     flags: P
 #   - name: FidoNet echoes
 #     areas: ["*"]
-#     read: 10
+#     read: 20
 #     write: 20
+#     write_flags: F       # only those you give F may post to FidoNet
 
 # Where callers come in; "off" turns one off.
 telnet_listen: ":2323"

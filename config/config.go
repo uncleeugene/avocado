@@ -39,6 +39,34 @@ type AreaGroup struct {
 	// Read and Write are the levels needed to read and to write.
 	Read  int `yaml:"read"`
 	Write int `yaml:"write"`
+	// Flags are letters a caller needs, besides the level, to see the
+	// group at all; WriteFlags are needed besides them to write.
+	Flags      string `yaml:"flags"`
+	WriteFlags string `yaml:"write_flags"`
+}
+
+// SysopLevel is the sysop's level: every group is open to it.
+const SysopLevel = 255
+
+// HasFlags reports whether have holds every letter of need (any case).
+func HasFlags(have, need string) bool {
+	for _, f := range strings.ToUpper(need) {
+		if !strings.ContainsRune(strings.ToUpper(have), f) {
+			return false
+		}
+	}
+	return true
+}
+
+// Readable reports whether a caller of a level with flags may see and
+// read the group.
+func (g AreaGroup) Readable(level int, flags string) bool {
+	return level >= SysopLevel || (level >= g.Read && HasFlags(flags, g.Flags))
+}
+
+// Writable reports whether a caller may write in the group.
+func (g AreaGroup) Writable(level int, flags string) bool {
+	return level >= SysopLevel || (g.Readable(level, flags) && level >= g.Write && HasFlags(flags, g.WriteFlags))
 }
 
 // Config is avocado's configuration.
@@ -247,6 +275,14 @@ func (c *Config) fill(dir string) error {
 		}
 		if g.Read < 0 || g.Read > 255 || g.Write < 0 || g.Write > 255 {
 			return fmt.Errorf("areas: group %d (%s): levels go from 0 to 255", i+1, g.Name)
+		}
+		for _, f := range []*string{&c.Areas[i].Flags, &c.Areas[i].WriteFlags} {
+			*f = strings.ToUpper(*f)
+			for _, r := range *f {
+				if r < 'A' || r > 'Z' {
+					return fmt.Errorf("areas: group %d (%s): flags are letters A-Z: %q", i+1, g.Name, *f)
+				}
+			}
 		}
 	}
 	if c.Levels == nil {

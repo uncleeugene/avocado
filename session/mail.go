@@ -41,7 +41,7 @@ func (s *Session) visibleAreas() ([]shownArea, error) {
 			if a.Kind != msgbase.Echo && a.Kind != msgbase.Local {
 				continue
 			}
-			if cfg.GroupOf(a.Tag) != g || (!s.isSysop() && s.user.Level < cfg.Areas[g].Read) {
+			if cfg.GroupOf(a.Tag) != g || !cfg.Areas[g].Readable(s.user.Level, s.user.Flags) {
 				continue
 			}
 			out = append(out, shownArea{a, g})

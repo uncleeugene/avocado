@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/uncleeugene/avocado/config"
 	"github.com/uncleeugene/avocado/term"
 	"github.com/uncleeugene/avocado/theme"
 	"github.com/uncleeugene/avocado/users"
@@ -81,15 +82,10 @@ func CheckMenus(th *theme.Theme) error {
 
 // may reports whether the caller may use an item.
 func (s *Session) may(it theme.Item) bool {
-	if s.user.Level < it.Level {
-		return false
+	if s.user.Level >= users.SysopLevel {
+		return true
 	}
-	for _, f := range strings.ToUpper(it.Flags) {
-		if !strings.ContainsRune(strings.ToUpper(s.user.Flags), f) && s.user.Level < users.SysopLevel {
-			return false
-		}
-	}
-	return true
+	return s.user.Level >= it.Level && config.HasFlags(s.user.Flags, it.Flags)
 }
 
 // menus runs menus from the main one until the caller leaves.
