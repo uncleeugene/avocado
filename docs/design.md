@@ -540,8 +540,11 @@ messages, premoderated netmail, the toss after posting.
    with files.bbs descriptions, the files new since the last call, a
    search; downloads over HTTP through a link made for the caller (the
    page is told over the WebSocket, beside the screen); limits per day.
-2. ZModem downloads for telnet, and the same link for telnet clients
-   without ZModem.
+2. ZModem downloads for telnet (package zmodem: the sending side, CRC-16
+   and CRC-32, streaming or acknowledged frames, resume, ZRPOS, skip and
+   cancel; every byte that telnet or flow control could touch escaped),
+   with the line handed over raw for the transfer (term.Transfer); and
+   the same link for telnet clients without ZModem (`web_url`).
 3. Uploads, if wanted: into a folder the sysop reviews, never straight
    into a file echo.
 

@@ -1,7 +1,9 @@
 package session
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -9,6 +11,8 @@ import (
 
 	"github.com/uncleeugene/avocado/config"
 	"github.com/uncleeugene/avocado/files"
+	"github.com/uncleeugene/avocado/term"
+	"github.com/uncleeugene/avocado/zmodem"
 )
 
 // newFilesDays is how far back "new files" looks on a caller's first call.
@@ -296,8 +300,9 @@ func (s *Session) fileList(title string, list []fileEntry, byArea bool) error {
 }
 
 // download gives the caller a file: in the browser terminal, the page
-// downloads it through a short-lived link. The group's download level and
-// the caller's daily limits are checked first.
+// downloads it through a short-lived link; on telnet, by ZModem or a link.
+// The group's download level and the caller's daily limits are checked
+// first.
 func (s *Session) download(e fileEntry) error {
 	s.out("\r\n")
 	cfg := s.sys.Cfg
@@ -327,8 +332,11 @@ func (s *Session) download(e fileEntry) error {
 			return s.line("files.limit_mb", "mb", lv.DownloadMBPerDay)
 		}
 	}
-	if s.sys.Files == nil || s.t.Via != "web" {
-		return s.line("files.telnet")
+	if s.t.Via != "web" {
+		return s.telnetDownload(e, fi.Size())
+	}
+	if s.sys.Files == nil {
+		return s.line("files.unavailable")
 	}
 	ok, err := s.yesNo(s.tf("files.confirm", "name", e.Name), true)
 	if err != nil || !ok {
@@ -338,11 +346,111 @@ func (s *Session) download(e fileEntry) error {
 	if sent, err := s.t.Control(map[string]string{"download": link, "name": e.Name}); err != nil {
 		return err
 	} else if !sent {
-		return s.line("files.telnet")
+		return s.line("files.unavailable")
 	}
 	if err := s.sys.Users.Downloaded(s.user.ID, e.area.Tag, e.Name, fi.Size(), time.Now()); err != nil {
 		return err
 	}
 	s.sys.Log.Printf("node %d: %s downloads %s/%s (%d bytes)", s.node.Num, s.user.Name, e.area.Tag, e.Name, fi.Size())
 	return s.line("files.started", "name", e.Name)
+}
+
+// zport is the line during a ZModem transfer.
+type zport struct{ r *term.Raw }
+
+func (z zport) Read(p []byte, timeout time.Duration) (int, error) {
+	n, err := z.r.Read(p, timeout)
+	if errors.Is(err, term.ErrTimeout) {
+		return n, zmodem.ErrTimeout
+	}
+	return n, err
+}
+
+func (z zport) Write(p []byte) error { return z.r.Write(p) }
+
+// telnetDownload gives a telnet caller a file: by ZModem, or (with
+// web_url set) a link to open in a browser, as the caller chooses.
+func (s *Session) telnetDownload(e fileEntry, size int64) error {
+	cfg := s.sys.Cfg
+	way := "z"
+	if cfg.WebURL != "" && s.sys.Files != nil {
+		choice, err := s.ask(s.tf("files.how", "name", e.Name), inputOpts{max: 1})
+		if err != nil {
+			return err
+		}
+		way = strings.ToLower(choice)
+		if way != "z" && way != "l" {
+			return nil
+		}
+	} else {
+		ok, err := s.yesNo(s.tf("files.confirm_zmodem", "name", e.Name), true)
+		if err != nil || !ok {
+			return err
+		}
+	}
+	if way == "l" {
+		return s.giveLink(e, size)
+	}
+	s.line("files.zmodem_start")
+	start := time.Now()
+	var got int64
+	err := s.t.Transfer(func(r *term.Raw) error {
+		f, fi, err := files.Open(e.area.Path, e.Name)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		n, err := zmodem.Send(zport{r}, []zmodem.File{{Name: e.Name, Size: fi.Size(), ModTime: fi.ModTime(), Data: f}})
+		got = n[0]
+		return err
+	})
+	s.out("\x1b[0m\r\n")
+	secs := time.Since(start).Seconds()
+	switch {
+	case err == nil:
+		if err := s.sys.Users.Downloaded(s.user.ID, e.area.Tag, e.Name, got, time.Now()); err != nil {
+			return err
+		}
+		cps := int64(float64(got) / max(secs, 0.001))
+		s.sys.Log.Printf("node %d: %s downloads %s/%s by ZModem (%d bytes, %d cps)", s.node.Num, s.user.Name, e.area.Tag, e.Name, got, cps)
+		return s.line("files.zmodem_done", "name", e.Name, "size", size2(got), "cps", cps)
+	case errors.Is(err, zmodem.ErrSkipped):
+		return s.line("files.zmodem_skipped", "name", e.Name)
+	case errors.Is(err, zmodem.ErrCancelled):
+		s.sys.Log.Printf("node %d: %s cancelled the ZModem download of %s/%s at %d bytes", s.node.Num, s.user.Name, e.area.Tag, e.Name, got)
+		return s.line("files.zmodem_cancelled")
+	case errors.Is(err, zmodem.ErrNoReceiver):
+		s.line("files.zmodem_none")
+		if cfg.WebURL != "" && s.sys.Files != nil {
+			ok, err := s.yesNo(s.tr("files.link_instead"), true)
+			if err != nil || !ok {
+				return err
+			}
+			return s.giveLink(e, size)
+		}
+		return nil
+	case errors.Is(err, io.EOF):
+		return err
+	}
+	s.sys.Log.Printf("node %d: %s: ZModem download of %s/%s: %v", s.node.Num, s.user.Name, e.area.Tag, e.Name, err)
+	return s.line("files.zmodem_failed")
+}
+
+// giveLink shows a telnet caller a link to download a file in a browser.
+func (s *Session) giveLink(e fileEntry, size int64) error {
+	url := s.sys.Cfg.WebURL + s.sys.Files.Offer(e.area.Path, e.Name)
+	if err := s.sys.Users.Downloaded(s.user.ID, e.area.Tag, e.Name, size, time.Now()); err != nil {
+		return err
+	}
+	s.sys.Log.Printf("node %d: %s gets a link to %s/%s (%d bytes)", s.node.Num, s.user.Name, e.area.Tag, e.Name, size)
+	s.line("files.link")
+	return s.out("  " + col(15) + url + col(7) + "\r\n")
+}
+
+// size2 is a size for a sentence: bytes up to 10K, else as size does.
+func size2(n int64) string {
+	if n < 10*1024 {
+		return strconv.FormatInt(n, 10) + " B"
+	}
+	return size(n)
 }

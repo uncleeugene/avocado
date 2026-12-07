@@ -10,13 +10,16 @@ milestones. Other programs of the suite keep their own TODO.
   messages; the monode container (`--profile bbs`) behind nginx with
   `telnet_proxy_protocol`.
 - **0.4: files** (design, Section 14), in three steps:
-  1. File areas and browser downloads (PR, this branch): file echoes
-     from node.yaml and the sysop's own folders, file groups, lists with
+  1. File areas and browser downloads (PR #12): file echoes from
+     node.yaml and the sysop's own folders, file groups, lists with
      descriptions, new files, search, downloads by link, daily limits.
-  2. ZModem downloads for telnet, and the link for clients without it.
+  2. ZModem downloads for telnet, and the link for clients without it
+     (`web_url`) (PR, this branch). Tested against a receiver written
+     for the tests; still to try with real terminals: SyncTERM, NetRunner,
+     Tera Term, lrzsz's `rz` (through `telnet -8` or similar).
   3. Uploads, if wanted.
 - **monode:** when 0.4 is released, add `file_areas`, `file_groups`,
-  `files_charset` and the levels' download limits to the bbs section of
+  `files_charset`, `web_url` and the levels' download limits to the bbs section of
   node.reference.yaml (its test checks every avocado setting is there),
   and mount the file base into the avocado container read-only.
 

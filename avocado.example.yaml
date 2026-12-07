@@ -87,6 +87,10 @@ telnet_listen: ":2323"
 web_listen: ":8070"
 # Behind a reverse proxy with another name, its origin:
 # web_origins: ["https://bbs.example.org"]
+# The browser terminal's address as callers reach it: telnet callers may
+# then download in a browser too, through a link that starts with it.
+# Default: none (telnet callers download by ZModem only).
+# web_url: https://bbs.example.org/
 # Proxies whose X-Forwarded-For names the caller. Default: this machine.
 # trusted_proxies: ["127.0.0.1", "::1"]
 # Telnet through a proxy (nginx's stream module with proxy_protocol on,

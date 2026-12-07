@@ -44,6 +44,14 @@ type Term struct {
 	closed sync.Once
 	sized  chan struct{} // closed when the terminal first tells its size
 	sizeOn sync.Once
+	// raw, during a transfer, takes what the caller sends as it is.
+	raw atomic.Pointer[rawSink]
+}
+
+// rawSink is where the caller's bytes go during a transfer.
+type rawSink struct {
+	ch   chan []byte
+	stop chan struct{}
 }
 
 // New starts reading the connection. The terminal starts as an 80x25
@@ -92,6 +100,13 @@ func (t *Term) read() {
 			if !ok {
 				emit(d.flush())
 				return
+			}
+			if rs := t.raw.Load(); rs != nil {
+				select {
+				case rs.ch <- b:
+				case <-rs.stop:
+				}
+				continue
 			}
 			emit(d.feed(b, t.Charset()))
 			escTimer = nil
@@ -151,6 +166,64 @@ func (t *Term) Drain() {
 			return
 		}
 	}
+}
+
+// Raw is the line during a transfer: what the caller sends, as it is.
+type Raw struct {
+	t    *Term
+	sink *rawSink
+	left []byte
+}
+
+// Read waits up to timeout for bytes from the caller: ErrTimeout when none
+// came, io.EOF when the caller has gone.
+func (r *Raw) Read(p []byte, timeout time.Duration) (int, error) {
+	if len(r.left) == 0 {
+		var tm <-chan time.Time
+		if timeout > 0 {
+			timer := time.NewTimer(timeout)
+			defer timer.Stop()
+			tm = timer.C
+		}
+		select {
+		case b := <-r.sink.ch:
+			r.left = b
+		default:
+			if timeout <= 0 {
+				return 0, ErrTimeout
+			}
+			select {
+			case b := <-r.sink.ch:
+				r.left = b
+			case <-r.t.done:
+				return 0, io.EOF
+			case <-tm:
+				return 0, ErrTimeout
+			}
+		}
+	}
+	n := copy(p, r.left)
+	r.left = r.left[n:]
+	return n, nil
+}
+
+// Write sends bytes as they are (the connection's own protocol, telnet's
+// IAC doubling, still applies).
+func (r *Raw) Write(p []byte) error { return r.t.WriteRaw(p) }
+
+// Transfer hands the line to f for a file transfer: until f returns, what
+// the caller sends goes to f as it is, not as keys. Keys typed before are
+// dropped, and so is what comes after f is done with the line.
+func (t *Term) Transfer(f func(*Raw) error) error {
+	t.Drain()
+	rs := &rawSink{ch: make(chan []byte, 64), stop: make(chan struct{})}
+	t.raw.Store(rs)
+	defer func() {
+		t.raw.Store(nil)
+		close(rs.stop)
+		t.Drain()
+	}()
+	return f(&Raw{t: t, sink: rs})
 }
 
 // Gone is closed when the caller has hung up.
