@@ -12,10 +12,10 @@ milestones. Other programs of the suite keep their own TODO.
 - **Try ZModem with real terminals:** SyncTERM, NetRunner, Tera Term,
   lrzsz's `rz` (through `telnet -8` or similar). 0.4.0 was tested only
   against the tests' own receiver (internal/zmtest).
-- **monode:** add `file_areas`, `file_groups`, `files_charset`, `web_url`
-  and the levels' download limits to the bbs section of
-  node.reference.yaml (its test checks every avocado setting is there),
-  and mount the file base into the avocado container read-only.
+- **monode** builds 0.4.0 once its PR #6 is merged: the reference has
+  the new settings; file echoes are under data, which the container
+  mounts already, and the compose file shows a volume for folders of the
+  sysop's own.
 
 ## Parked
 
