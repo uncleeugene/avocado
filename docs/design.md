@@ -545,7 +545,7 @@ messages, premoderated netmail, the toss after posting.
    cancel; every byte that telnet or flow control could touch escaped),
    with the line handed over raw for the transfer (term.Transfer); and
    the same link for telnet clients without ZModem (`web_url`).
-3. Uploads, if wanted: into a folder the sysop reviews, never straight
-   into a file echo.
+3. Uploads: left out of 0.4 (2026-12-07), for later; into a folder the
+   sysop reviews, never straight into a file echo.
 
 Then the list of Section 12.

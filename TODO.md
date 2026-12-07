@@ -9,17 +9,11 @@ milestones. Other programs of the suite keep their own TODO.
   CP866 terminal; both editors; posting through a real toss; private
   messages; the monode container (`--profile bbs`) behind nginx with
   `telnet_proxy_protocol`.
-- **0.4: files** (design, Section 14), in three steps:
-  1. File areas and browser downloads (PR #12): file echoes from
-     node.yaml and the sysop's own folders, file groups, lists with
-     descriptions, new files, search, downloads by link, daily limits.
-  2. ZModem downloads for telnet, and the link for clients without it
-     (`web_url`) (PR, this branch). Tested against a receiver written
-     for the tests; still to try with real terminals: SyncTERM, NetRunner,
-     Tera Term, lrzsz's `rz` (through `telnet -8` or similar).
-  3. Uploads, if wanted.
-- **monode:** when 0.4 is released, add `file_areas`, `file_groups`,
-  `files_charset`, `web_url` and the levels' download limits to the bbs section of
+- **Try ZModem with real terminals:** SyncTERM, NetRunner, Tera Term,
+  lrzsz's `rz` (through `telnet -8` or similar). 0.4.0 was tested only
+  against the tests' own receiver (internal/zmtest).
+- **monode:** add `file_areas`, `file_groups`, `files_charset`, `web_url`
+  and the levels' download limits to the bbs section of
   node.reference.yaml (its test checks every avocado setting is there),
   and mount the file base into the avocado container read-only.
 
@@ -35,9 +29,27 @@ milestones. Other programs of the suite keep their own TODO.
 
 ## Later
 
-Design, Section 12: chat, SSH, doors, QWK.
+- **Uploads** (0.4's third step, left out of 0.4 on 2026-12-07): into a
+  folder the sysop reviews, never straight into a file echo; ZModem
+  receive on telnet, a form in the browser.
+- Design, Section 12: chat, SSH, doors, QWK.
 
 ## Done
+
+### 0.4.0: files (2026-12-07)
+
+[v0.4.0](https://github.com/uncleeugene/avocado/releases/tag/v0.4.0):
+
+- **File areas** (PR #12): motoss's file echoes from node.yaml and the
+  sysop's own folders (`file_areas`), in groups with read and download
+  levels and flags (`file_groups`); area lists, file lists with
+  files.bbs descriptions (`files_charset`), new files since the last
+  call, search; downloads per day and megabytes per day by level.
+- **Downloads:** in the browser terminal through a link made for the
+  caller (an hour, resumable), the page told over the WebSocket; on
+  telnet by ZModem (PR #14, which replaced #13: the sending side,
+  term.Transfer for the raw line), or a link with `web_url`.
+- Uploads left for later.
 
 ### 0.3.2: say why the call ends (2026-12-07)
 
