@@ -176,6 +176,24 @@ func (t *Term) WriteRaw(b []byte) error {
 	return err
 }
 
+// Controller is a connection that can send the caller's program messages
+// beside the screen: the browser terminal's page.
+type Controller interface {
+	Control(v any) error
+}
+
+// Control sends the caller's program a message (as JSON), in order with
+// the screen. ok is false for a connection that has no such way (telnet).
+func (t *Term) Control(v any) (ok bool, err error) {
+	c, ok := t.conn.(Controller)
+	if !ok {
+		return false, nil
+	}
+	t.wmu.Lock()
+	defer t.wmu.Unlock()
+	return true, c.Control(v)
+}
+
 // Close hangs up.
 func (t *Term) Close() error {
 	var err error

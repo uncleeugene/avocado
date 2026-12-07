@@ -19,6 +19,7 @@ import (
 	"github.com/uncleeugene/ftnkit/mailer"
 
 	"github.com/uncleeugene/avocado/config"
+	"github.com/uncleeugene/avocado/files"
 	"github.com/uncleeugene/avocado/msgs"
 	"github.com/uncleeugene/avocado/term"
 	"github.com/uncleeugene/avocado/theme"
@@ -39,6 +40,9 @@ type System struct {
 	Template compose.Template
 	// Toss asks for a toss after callers post.
 	Toss *tosser
+	// Files are the download links of browser callers; nil: no
+	// downloads in the browser.
+	Files *files.Offers
 
 	theme   atomic.Pointer[theme.Theme]
 	nodes   nodeTable
@@ -60,7 +64,7 @@ func NewSystem(cfg *config.Config, db *users.DB, th *theme.Theme, lg *log.Logger
 		return nil, fmt.Errorf("template: %w", err)
 	}
 	sys := &System{Cfg: cfg, Users: db, Log: lg, started: time.Now(), Template: tmpl,
-		Toss: &tosser{delay: tossDelay, poke: cfg.Poke, logf: lg.Printf}}
+		Toss: &tosser{delay: tossDelay, poke: cfg.Poke, logf: lg.Printf}, Files: files.NewOffers()}
 	if cfg.Mailer.URL != "" {
 		sys.Toss.mailer = mailer.New(cfg.Mailer.URL, cfg.Mailer.Token)
 	}

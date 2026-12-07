@@ -92,6 +92,15 @@ CREATE TABLE IF NOT EXISTS calls (
     ended_at   INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS calls_started ON calls(started_at);
+CREATE TABLE IF NOT EXISTS downloads (
+    id      INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    area    TEXT    NOT NULL,
+    name    TEXT    NOT NULL,
+    size    INTEGER NOT NULL,
+    at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS downloads_user ON downloads(user_id, at);
 `
 
 // Open opens (or creates) the database.
@@ -381,4 +390,19 @@ FROM calls ORDER BY started_at DESC, id DESC LIMIT ?`, n)
 		out = append(out, c)
 	}
 	return out, rows.Err()
+}
+
+// Downloaded records a download, for the day's limits.
+func (d *DB) Downloaded(id int64, area, name string, size int64, at time.Time) error {
+	_, err := d.db.Exec(`INSERT INTO downloads (user_id, area, name, size, at) VALUES (?, ?, ?, ?, ?)`,
+		id, area, name, size, at.Unix())
+	return err
+}
+
+// DownloadsSince is how many files and bytes a user has downloaded since
+// a time.
+func (d *DB) DownloadsSince(id int64, since time.Time) (files int, bytes int64, err error) {
+	err = d.db.QueryRow(`SELECT count(*), coalesce(sum(size), 0) FROM downloads WHERE user_id = ? AND at >= ?`,
+		id, since.Unix()).Scan(&files, &bytes)
+	return files, bytes, err
 }

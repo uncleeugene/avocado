@@ -27,6 +27,9 @@ var actions = map[string]bool{
 	"areas":       false, // the message areas
 	"newscan":     false, // read the new mail
 	"mailbox":     false, // the caller's netmail
+	"fileareas":   false, // the file areas
+	"newfiles":    false, // the files new since the last call
+	"filesearch":  false, // search the file areas
 	"useredit":    false, // the sysop's user editor
 	"hangup":      false, // the sysop ends a node's call
 	"logoff":      false, // leave, after asking
@@ -276,6 +279,12 @@ func (s *Session) do(it theme.Item) (redraw bool, err error) {
 		return true, s.newScan()
 	case "mailbox":
 		return true, s.mailbox()
+	case "fileareas":
+		return true, s.fileAreas()
+	case "newfiles":
+		return true, s.newFiles()
+	case "filesearch":
+		return true, s.searchFiles()
 	case "useredit", "hangup":
 		// The sysop's tools, whatever level a theme gives the item.
 		if !s.isSysop() {

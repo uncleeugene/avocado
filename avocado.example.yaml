@@ -42,6 +42,26 @@ message_charset: CP866
 #     write: 20
 #     write_flags: F       # only those you give F may post to FidoNet
 
+# File areas: folders callers may list and download from. On a node,
+# motoss's file echoes (tosser.file_areas, in tosser.paths.file_base)
+# are file areas already; these are added to them (the same tag replaces
+# an echo's). Descriptions come from each folder's files.bbs.
+# file_areas:
+#   - tag: MY.SOFT
+#     description: Software from this BBS
+#     path: /home/ftn/bbs-files/soft
+# File groups, as the areas' groups: read is the level to see a group and
+# list its files, download the level to download; flags and
+# download_flags the letters needed besides. Default: one group with
+# every file area, read at new_user_level, downloaded at validated_level.
+# file_groups:
+#   - name: FidoNet file echoes
+#     areas: ["*"]
+#     read: 10
+#     download: 20
+# The charset of files.bbs that is not UTF-8. Default: message_charset.
+# files_charset: CP866
+
 # The level needed to write private messages to other callers.
 # Default: validated_level.
 # private_level: 20
@@ -94,9 +114,11 @@ real_names: false
 validate: sysop
 new_user_level: 10
 validated_level: 20
+# Per level: minutes_per_day, minutes_per_call, downloads_per_day and
+# download_mb_per_day (0 or left out: no limit).
 levels:
-  10: { minutes_per_day: 60 }
-  20: { minutes_per_day: 120 }
+  10: { minutes_per_day: 60, downloads_per_day: 5 }
+  20: { minutes_per_day: 120, download_mb_per_day: 100 }
   100: {}
 
 # banned_names: ["*bot*"]

@@ -159,3 +159,100 @@ func TestGroupAccess(t *testing.T) {
 		t.Errorf("bad flags: %v", err)
 	}
 }
+
+// File areas from node.yaml: motoss's echoes that keep files (their path,
+// or file_base/<tag>), then the bbs section's own, which replace an echo
+// of the same tag.
+func TestNodeFileAreas(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "node.yaml")
+	os.WriteFile(p, []byte(`node:
+  name: Test Station
+  sysop: Test Sysop
+  addresses: [2:9999/1]
+tosser:
+  paths:
+    file_base: files
+  file_areas:
+    - tag: NODEDIFF
+      description: Nodelist differences
+    - tag: 9999.FILES
+      path: /srv/local
+    - tag: FIDO.SOFT
+      passthrough: true
+    - tag: REPLACED
+      description: from motoss
+bbs:
+  file_areas:
+    - tag: replaced
+      description: the BBS's own
+      path: own/replaced
+    - tag: UPLOADS
+      path: /srv/uploads
+`), 0o600)
+	c, err := Load(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []FileArea{
+		{Tag: "NODEDIFF", Description: "Nodelist differences", Path: filepath.Join(dir, "files", "nodediff")},
+		{Tag: "9999.FILES", Path: "/srv/local"},
+		{Tag: "replaced", Description: "the BBS's own", Path: filepath.Join(dir, "own", "replaced")},
+		{Tag: "UPLOADS", Path: "/srv/uploads"},
+	}
+	if len(c.FileAreas) != len(want) {
+		t.Fatalf("file areas %+v", c.FileAreas)
+	}
+	for i := range want {
+		if c.FileAreas[i] != want[i] {
+			t.Errorf("area %d: %+v, want %+v", i, c.FileAreas[i], want[i])
+		}
+	}
+	if c.FilesCharset != "CP866" || len(c.FileGroups) != 1 || c.FileGroups[0].Read != 10 || c.FileGroups[0].Download != 20 {
+		t.Errorf("defaults: %q %+v", c.FilesCharset, c.FileGroups)
+	}
+}
+
+// File groups: the first that lists an area has it; reading and
+// downloading need their levels and flags; mistakes are refused.
+func TestFileGroups(t *testing.T) {
+	c, err := Load(write(t, `file_areas:
+  - {tag: NODEDIFF, path: nd}
+  - {tag: PRIVATE.WAREZ, path: pw}
+file_groups:
+  - {name: Friends, areas: ["PRIVATE.*"], read: 20, download: 20, flags: p}
+  - {name: Fido, areas: ["*"], read: 10, download: 30, download_flags: d}
+levels:
+  10: {downloads_per_day: 5, download_mb_per_day: 50}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.FileGroupOf("private.warez") != 0 || c.FileGroupOf("NODEDIFF") != 1 {
+		t.Error("groups of areas")
+	}
+	friends, fido := c.FileGroups[0], c.FileGroups[1]
+	if friends.Flags != "P" || friends.Readable(50, "") || !friends.Readable(20, "p") {
+		t.Errorf("friends %+v", friends)
+	}
+	if !fido.Readable(10, "") || fido.Downloadable(30, "") || !fido.Downloadable(30, "D") || fido.Downloadable(20, "D") || !fido.Downloadable(255, "") {
+		t.Error("fido")
+	}
+	if lv := c.LevelOf(15); lv.DownloadsPerDay != 5 || lv.DownloadMBPerDay != 50 {
+		t.Errorf("level %+v", lv)
+	}
+	for body, want := range map[string]string{
+		"file_areas: [{tag: A}]\n":                           "no path",
+		"file_areas: [{path: x}]\n":                          "no tag",
+		"file_areas: [{tag: A, path: x}, {tag: a, path: y}]": "twice",
+		"file_areas: [{tag: a/b, path: x}]\n":                "tag",
+		"file_groups: [{name: G}]\n":                         "lists no areas",
+		"file_groups: [{areas: [\"*\"], flags: \"1\"}]\n":    "flags",
+		"files_charset: KOI9\n":                              "files_charset",
+		"levels: {10: {downloads_per_day: -1}}\n":            "negative",
+	} {
+		if _, err := Load(write(t, body)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v", body, err)
+		}
+	}
+}

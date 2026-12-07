@@ -1,0 +1,16 @@
+# The files menu: the file areas, the files new since the caller's last
+# call, and a search through all the areas the caller may see.
+title: menu.files.title
+items:
+  - key: A
+    text: menu.files.areas
+    do: fileareas
+  - key: N
+    text: menu.files.new
+    do: newfiles
+  - key: S
+    text: menu.files.search
+    do: filesearch
+  - key: Q
+    text: menu.files.back
+    do: back

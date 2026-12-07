@@ -26,6 +26,10 @@ type Level struct {
 	MinutesPerDay int `yaml:"minutes_per_day"`
 	// MinutesPerCall is their time per call; 0: no limit but the day's.
 	MinutesPerCall int `yaml:"minutes_per_call"`
+	// DownloadsPerDay is how many files they may download a day;
+	// DownloadMBPerDay how many megabytes. 0: no limit.
+	DownloadsPerDay  int `yaml:"downloads_per_day"`
+	DownloadMBPerDay int `yaml:"download_mb_per_day"`
 }
 
 // AreaGroup is a group of message areas and who may use them.
@@ -67,6 +71,45 @@ func (g AreaGroup) Readable(level int, flags string) bool {
 // Writable reports whether a caller may write in the group.
 func (g AreaGroup) Writable(level int, flags string) bool {
 	return level >= SysopLevel || (g.Readable(level, flags) && level >= g.Write && HasFlags(flags, g.WriteFlags))
+}
+
+// FileArea is a folder callers may list and download from.
+type FileArea struct {
+	// Tag names the area, as a file echo's tag does.
+	Tag string `yaml:"tag"`
+	// Description is shown in the area list.
+	Description string `yaml:"description"`
+	// Path is the folder (relative: to the configuration file's).
+	Path string `yaml:"path"`
+}
+
+// FileGroup is a group of file areas and who may use them.
+type FileGroup struct {
+	// Name is the group's title in the area list. Default: "File areas"
+	// in the caller's language.
+	Name string `yaml:"name"`
+	// Areas are tags, with * and ? wildcards, any case. An area belongs
+	// to the first group that lists it.
+	Areas []string `yaml:"areas"`
+	// Read is the level needed to see the group and list its files;
+	// Download the level needed to download them.
+	Read     int `yaml:"read"`
+	Download int `yaml:"download"`
+	// Flags are letters a caller needs, besides the level, to see the
+	// group at all; DownloadFlags are needed besides them to download.
+	Flags         string `yaml:"flags"`
+	DownloadFlags string `yaml:"download_flags"`
+}
+
+// Readable reports whether a caller of a level with flags may see the
+// group and list its files.
+func (g FileGroup) Readable(level int, flags string) bool {
+	return level >= SysopLevel || (level >= g.Read && HasFlags(flags, g.Flags))
+}
+
+// Downloadable reports whether a caller may download from the group.
+func (g FileGroup) Downloadable(level int, flags string) bool {
+	return level >= SysopLevel || (g.Readable(level, flags) && level >= g.Download && HasFlags(flags, g.DownloadFlags))
 }
 
 // Mailer is momail's API.
@@ -114,6 +157,18 @@ type Config struct {
 	// QuoteMargin wraps quoted lines to this width; 0 does not wrap.
 	// Default: 72.
 	QuoteMargin *int `yaml:"quote_margin"`
+
+	// FileAreas are the folders callers may list and download from. From
+	// node.yaml: motoss's file echoes (not passthrough ones) come first,
+	// and these are added to them (the same tag replaces an echo's).
+	FileAreas []FileArea `yaml:"file_areas"`
+	// FileGroups are the file area groups callers see, as Areas are for
+	// message areas. Default: one group with every file area, listed at
+	// new_user_level, downloaded at validated_level.
+	FileGroups []FileGroup `yaml:"file_groups"`
+	// FilesCharset is the charset of files.bbs descriptions that are not
+	// UTF-8. Default: message_charset.
+	FilesCharset string `yaml:"files_charset"`
 
 	// Mailer is momail's API, asked for a toss after callers post.
 	Mailer Mailer `yaml:"mailer"`
@@ -338,6 +393,9 @@ func (c *Config) fill(dir string) error {
 			}
 		}
 	}
+	if err := c.fillFiles(dir); err != nil {
+		return err
+	}
 	if c.Levels == nil {
 		c.Levels = map[int]Level{
 			10:  {MinutesPerDay: 60},
@@ -356,6 +414,78 @@ func (c *Config) fill(dir string) error {
 		return err
 	}
 	return nil
+}
+
+// fillFiles checks the file areas and groups.
+func (c *Config) fillFiles(dir string) error {
+	if c.FilesCharset == "" {
+		c.FilesCharset = c.MessageCharset
+	}
+	if !charset.Known(c.FilesCharset) {
+		return fmt.Errorf("files_charset: %q is not a charset avocado knows", c.FilesCharset)
+	}
+	tags := map[string]bool{}
+	for i, a := range c.FileAreas {
+		what := fmt.Sprintf("file_areas: area %d (%s)", i+1, a.Tag)
+		switch {
+		case a.Tag == "":
+			return fmt.Errorf("%s: no tag", what)
+		case strings.ContainsAny(a.Tag, `/\ `):
+			return fmt.Errorf("%s: a tag has no spaces, / or \\", what)
+		case tags[strings.ToUpper(a.Tag)]:
+			return fmt.Errorf("%s: the tag is used twice", what)
+		case a.Path == "":
+			return fmt.Errorf("%s: no path", what)
+		}
+		tags[strings.ToUpper(a.Tag)] = true
+		if !filepath.IsAbs(a.Path) {
+			c.FileAreas[i].Path = filepath.Join(dir, a.Path)
+		}
+	}
+	if c.FileGroups == nil {
+		c.FileGroups = []FileGroup{{Areas: []string{"*"}, Read: c.NewUserLevel, Download: c.ValidatedLevel}}
+	}
+	for i, g := range c.FileGroups {
+		what := fmt.Sprintf("file_groups: group %d (%s)", i+1, g.Name)
+		if len(g.Areas) == 0 {
+			return fmt.Errorf("%s lists no areas", what)
+		}
+		for _, p := range g.Areas {
+			if _, err := filepath.Match(p, ""); err != nil {
+				return fmt.Errorf("%s: %q is not a pattern", what, p)
+			}
+		}
+		if g.Read < 0 || g.Read > 255 || g.Download < 0 || g.Download > 255 {
+			return fmt.Errorf("%s: levels go from 0 to 255", what)
+		}
+		for _, f := range []*string{&c.FileGroups[i].Flags, &c.FileGroups[i].DownloadFlags} {
+			*f = strings.ToUpper(*f)
+			for _, r := range *f {
+				if r < 'A' || r > 'Z' {
+					return fmt.Errorf("%s: flags are letters A-Z: %q", what, *f)
+				}
+			}
+		}
+	}
+	for l, lv := range c.Levels {
+		if lv.DownloadsPerDay < 0 || lv.DownloadMBPerDay < 0 {
+			return fmt.Errorf("levels: %d: download limits cannot be negative", l)
+		}
+	}
+	return nil
+}
+
+// FileGroupOf is the index of the group a file area belongs to, or -1.
+func (c *Config) FileGroupOf(tag string) int {
+	tag = strings.ToUpper(tag)
+	for i, g := range c.FileGroups {
+		for _, p := range g.Areas {
+			if ok, _ := filepath.Match(strings.ToUpper(p), tag); ok {
+				return i
+			}
+		}
+	}
+	return -1
 }
 
 // nets reads addresses and CIDR ranges.

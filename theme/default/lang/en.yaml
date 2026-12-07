@@ -75,6 +75,7 @@ menu:
     areas: Message areas
     newscan: New mail scan
     mailbox: Your mailbox
+    files: Files
     sysop: Sysop menu
     who: Who is online
     last: Last callers
@@ -82,6 +83,12 @@ menu:
     info: About this BBS
     settings: Your settings
     logoff: Goodbye (log off)
+  files:
+    title: Files
+    areas: File areas
+    new: New files since your last call
+    search: Search for files
+    back: Back to the main menu
   sysop:
     title: Sysop menu
     users: Users
@@ -114,6 +121,7 @@ doing:
   New mail scan: reading the new mail
   Sysop menu: in the sysop menu
   Writing a message: writing a message
+  File areas: looking at the files
 
 last:
   title: Last callers
@@ -183,6 +191,33 @@ areas:
   choose: "|11Area number or name |08(|07Enter: back|08)|11: |15"
   not_found: "|12No such area.|07"
   empty: "|07This area is empty."
+
+files:
+  title: File areas
+  all: File areas
+  none: "|07There are no file areas for you yet."
+  area: Area
+  description: Description
+  count: Files
+  new: New
+  choose: "|11Area number or name |08(|07Enter: back|08)|11: |15"
+  not_found: "|12No such area.|07"
+  unreadable: "|12This area cannot be read just now.|07"
+  empty: "|07No files here."
+  pick: "|11File number to download |08(|15L|07: list again, Enter: back|08)|11: |15"
+  no_such: "|12No such file.|07"
+  gone: "|12The file is no longer there.|07"
+  no_download: "|12Downloads from this area need a higher level.|07"
+  limit_count: "|12You have downloaded {n} file(s) today, your limit for the day.|07"
+  limit_mb: "|12That would go over your {mb} MB a day.|07"
+  telnet: "|14Telnet downloads (ZModem) are coming; for now, download in the browser terminal.|07"
+  confirm: "|07Download |15{name}|07?"
+  started: "|10Your browser is downloading {name}.|07"
+  new_title: "New files since {since}"
+  new_none: "|07No new files since {since}."
+  search: "|11Search for |08(|07part of a name or description|08)|11: |15"
+  found: "Files matching \"{text}\""
+  found_none: "|07No files match \"{text}\"."
 
 reader:
   area: Area

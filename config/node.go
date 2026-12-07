@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -87,12 +88,38 @@ func FromNode(data []byte, path string) ([]byte, error) {
 			setKey(ml, "token", tok)
 		}
 	}
+	// File areas: motoss's file echoes that keep their files (in their
+	// path, or file_base/<tag in lower case>), then the bbs section's own,
+	// which replace an echo of the same tag.
+	fileAreas := echoFileAreas(valueOf(root, "tosser"), dir)
+	if own := valueOf(bbs, "file_areas"); own != nil && own.Kind == yaml.SequenceNode {
+		for _, a := range own.Content {
+			tag := valueOf(a, "tag")
+			replaced := false
+			for i, e := range fileAreas.Content {
+				if t := valueOf(e, "tag"); tag != nil && t != nil && strings.EqualFold(t.Value, tag.Value) {
+					fileAreas.Content[i] = a
+					replaced = true
+					break
+				}
+			}
+			if !replaced {
+				fileAreas.Content = append(fileAreas.Content, a)
+			}
+		}
+	}
+	if len(fileAreas.Content) > 0 {
+		setKey(out, "file_areas", fileAreas)
+	}
 	// The bbs section wins, key by key, in mailer too (bbs.mailer.url
 	// alone, the mailer's name in Docker, keeps the token). Its relative
 	// paths are taken from the file's folder, as the shared ones are.
 	if bbs != nil {
 		for i := 0; i+1 < len(bbs.Content); i += 2 {
 			k, v := bbs.Content[i].Value, bbs.Content[i+1]
+			if k == "file_areas" {
+				continue // merged above
+			}
 			if k == "mailer" && v.Kind == yaml.MappingNode {
 				for j := 0; j+1 < len(v.Content); j += 2 {
 					setKey(ml, v.Content[j].Value, v.Content[j+1])
@@ -113,6 +140,51 @@ func FromNode(data []byte, path string) ([]byte, error) {
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+// echoFileAreas are the file areas of motoss's file echoes, as avocado's
+// file_areas: passthrough areas keep no files and are left out.
+func echoFileAreas(tosser *yaml.Node, dir string) *yaml.Node {
+	out := &yaml.Node{Kind: yaml.SequenceNode}
+	base := ""
+	if v := valueOf(valueOf(tosser, "paths"), "file_base"); v != nil && v.Value != "" {
+		base = v.Value
+		if !filepath.IsAbs(base) {
+			base = filepath.Join(dir, base)
+		}
+	}
+	areas := valueOf(tosser, "file_areas")
+	if areas == nil || areas.Kind != yaml.SequenceNode {
+		return out
+	}
+	for _, a := range areas.Content {
+		tag := valueOf(a, "tag")
+		if tag == nil || tag.Value == "" {
+			continue
+		}
+		if pt := valueOf(a, "passthrough"); pt != nil && pt.Value == "true" {
+			continue
+		}
+		path := ""
+		if v := valueOf(a, "path"); v != nil && v.Value != "" {
+			path = v.Value
+			if !filepath.IsAbs(path) {
+				path = filepath.Join(dir, path)
+			}
+		} else if base != "" {
+			path = filepath.Join(base, strings.ToLower(tag.Value))
+		} else {
+			continue // motoss refuses it too
+		}
+		m := &yaml.Node{Kind: yaml.MappingNode}
+		setKey(m, "tag", tag)
+		if v := valueOf(a, "description"); v != nil {
+			setKey(m, "description", v)
+		}
+		setKey(m, "path", scalar(path))
+		out.Content = append(out.Content, m)
+	}
+	return out
 }
 
 func valueOf(m *yaml.Node, key string) *yaml.Node {
