@@ -9,8 +9,16 @@ milestones. Other programs of the suite keep their own TODO.
   CP866 terminal; both editors; posting through a real toss; private
   messages; the monode container (`--profile bbs`) behind nginx with
   `telnet_proxy_protocol`.
-- **Next milestone:** not chosen yet. Netmail out (parked, below), or one
-  of the design's Section 12.
+- **0.4: files** (design, Section 14), in three steps:
+  1. File areas and browser downloads (PR, this branch): file echoes
+     from node.yaml and the sysop's own folders, file groups, lists with
+     descriptions, new files, search, downloads by link, daily limits.
+  2. ZModem downloads for telnet, and the link for clients without it.
+  3. Uploads, if wanted.
+- **monode:** when 0.4 is released, add `file_areas`, `file_groups`,
+  `files_charset` and the levels' download limits to the bbs section of
+  node.reference.yaml (its test checks every avocado setting is there),
+  and mount the file base into the avocado container read-only.
 
 ## Parked
 
@@ -24,7 +32,7 @@ milestones. Other programs of the suite keep their own TODO.
 
 ## Later
 
-Design, Section 12: file areas, ZModem, chat, SSH, doors, QWK.
+Design, Section 12: chat, SSH, doors, QWK.
 
 ## Done
 

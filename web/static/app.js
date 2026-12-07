@@ -115,7 +115,10 @@ async function call() {
         status('Online');
         ws.send(JSON.stringify({ cols: term.cols, rows: term.rows }));
     };
-    ws.onmessage = (e) => { if (e.data instanceof ArrayBuffer) show(new Uint8Array(e.data)); };
+    ws.onmessage = (e) => {
+        if (e.data instanceof ArrayBuffer) show(new Uint8Array(e.data));
+        else control(e.data);
+    };
     ws.onclose = () => {
         const wasOpen = online;
         ws = null;
@@ -127,6 +130,21 @@ async function call() {
             finish();
         }
     };
+}
+
+// control acts on a message from the BBS beside the screen: a file to
+// download, through the short-lived link the BBS made for it.
+function control(text) {
+    let m;
+    try { m = JSON.parse(text); } catch (e) { return; }
+    if (typeof m.download === 'string' && /^dl\/[0-9a-f]+\//.test(m.download)) {
+        const a = document.createElement('a');
+        a.href = location.pathname.replace(/[^/]*$/, '') + m.download;
+        a.download = m.name || '';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    }
 }
 
 function key(e) {

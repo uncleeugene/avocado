@@ -82,6 +82,14 @@ func run(path string, lg *log.Logger) error {
 	} else {
 		lg.Printf("no message base (message_base): no message areas")
 	}
+	for _, a := range cfg.FileAreas {
+		if fi, err := os.Stat(a.Path); err != nil {
+			lg.Printf("file area %s: %v", a.Tag, err)
+		} else if !fi.IsDir() {
+			lg.Printf("file area %s: %s is not a folder", a.Tag, a.Path)
+		}
+	}
+	lg.Printf("%d file areas", len(cfg.FileAreas))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -120,8 +128,9 @@ func run(path string, lg *log.Logger) error {
 	}
 	if cfg.WebListen != "" {
 		srv := &http.Server{
-			Addr:              cfg.WebListen,
-			Handler:           web.Handler(web.Options{Origins: cfg.WebOrigins, TrustedProxies: cfg.ProxyNets(), Handle: sys.Handle}),
+			Addr: cfg.WebListen,
+			Handler: web.Handler(web.Options{Origins: cfg.WebOrigins, TrustedProxies: cfg.ProxyNets(), Handle: sys.Handle,
+				Downloads: sys.Files}),
 			ReadHeaderTimeout: 10 * time.Second,
 		}
 		ln, err := net.Listen("tcp", cfg.WebListen)

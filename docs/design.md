@@ -488,16 +488,13 @@ release of each, before avocado's first.
 
 In rough order:
 
-1. **File areas** on motoss's file echoes (`file_areas`, files.bbs): lists,
-   descriptions, new files scan; downloads in the browser over HTTP.
-2. **ZModem** for telnet downloads and uploads (the same ZModem momail's
-   modem work would want).
-3. **Chat:** between callers on different nodes, and sysop chat.
-4. **SSH**, so passwords are not sent in the clear.
-5. **Door games:** external programs with `DOOR.SYS` / `DORINFO1.DEF`,
+1. **File areas** and **ZModem**: milestone 0.4 (Section 14).
+2. **Chat:** between callers on different nodes, and sysop chat.
+3. **SSH**, so passwords are not sent in the clear.
+4. **Door games:** external programs with `DOOR.SYS` / `DORINFO1.DEF`,
    stdin/stdout or a socket.
-6. **QWK** offline mail packets.
-7. Oneliners, polls, a time bank.
+5. **QWK** offline mail packets.
+6. Oneliners, polls, a time bank.
 
 ## 13. Decisions
 
@@ -535,5 +532,17 @@ accepting it; the monode container.
 
 **0.3: writing.** The editors, replies and new messages, private
 messages, premoderated netmail, the toss after posting.
+
+**0.4: files** (chosen 2026-12-07), in three steps:
+
+1. File areas and browser downloads: motoss's file echoes and the
+   sysop's own folders, in groups with read and download levels; lists
+   with files.bbs descriptions, the files new since the last call, a
+   search; downloads over HTTP through a link made for the caller (the
+   page is told over the WebSocket, beside the screen); limits per day.
+2. ZModem downloads for telnet, and the same link for telnet clients
+   without ZModem.
+3. Uploads, if wanted: into a folder the sysop reviews, never straight
+   into a file echo.
 
 Then the list of Section 12.

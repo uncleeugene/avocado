@@ -33,6 +33,8 @@ type Options struct {
 	TrustedProxies []*net.IPNet
 	// Handle runs a session.
 	Handle func(*term.Term)
+	// Downloads serves /dl/: the files callers chose to download.
+	Downloads http.Handler
 }
 
 // Handler is the web server.
@@ -51,6 +53,9 @@ func Handler(o Options) http.Handler {
 		ReadBufferSize:  4096,
 		WriteBufferSize: 16384,
 		CheckOrigin:     func(r *http.Request) bool { return originOK(r, o.Origins) },
+	}
+	if o.Downloads != nil {
+		mux.Handle("/dl/", o.Downloads)
 	}
 	mux.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
 		ws, err := up.Upgrade(w, r, nil)
@@ -218,6 +223,19 @@ func (c *conn) Write(p []byte) (int, error) {
 		return 0, err
 	}
 	return len(p), nil
+}
+
+// Control sends the page a message, as a text message beside the screen's
+// binary ones.
+func (c *conn) Control(v any) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	c.wmu.Lock()
+	defer c.wmu.Unlock()
+	c.ws.SetWriteDeadline(time.Now().Add(30 * time.Second))
+	return c.ws.WriteMessage(websocket.TextMessage, b)
 }
 
 func (c *conn) Close() error {

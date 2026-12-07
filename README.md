@@ -52,6 +52,16 @@ The design is in [docs/design.md](docs/design.md), the plan in
   write them.
 - The new mail scan, offered at login: the caller's letters, then the
   areas with new messages.
+- File areas (F in the main menu): motoss's file echoes, taken from
+  node.yaml, and folders of the sysop's own (`file_areas`), in groups
+  with a level and flags to see them and another to download
+  (`file_groups`). Area lists with file counts; file lists with sizes,
+  dates and files.bbs descriptions (CP866 or UTF-8); the files new since
+  the caller's last call, marked and in a list of their own; a search by
+  name and description. In the browser terminal a download is an
+  ordinary browser download, through a link made for the caller that
+  works for an hour (and resumes). Downloads per day and megabytes per
+  day by level. Telnet downloads (ZModem) come next.
 - The sysop menu (`*` in the main menu, level 255 only): the users, those
   waiting for validation first, to validate, set level and flags, unlock,
   close, give a new password or delete; disconnecting a node. Every change
