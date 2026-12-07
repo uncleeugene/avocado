@@ -191,6 +191,10 @@ type Config struct {
 	// terminal may be opened from, behind a reverse proxy with another
 	// name. The page's own origin is always allowed.
 	WebOrigins []string `yaml:"web_origins"`
+	// WebURL is the browser terminal's address as callers reach it, e.g.
+	// https://bbs.example.org/: telnet callers may get download links
+	// that start with it. Default: none (telnet callers get ZModem only).
+	WebURL string `yaml:"web_url"`
 	// TrustedProxies are the reverse proxies (addresses or ranges) whose
 	// X-Forwarded-For (and, with TelnetProxyProtocol, PROXY header) gives
 	// the caller's address. Default: this machine.
@@ -315,6 +319,14 @@ func (c *Config) fill(dir string) error {
 		return fmt.Errorf("quote_margin: %d is less than 0", *c.QuoteMargin)
 	}
 	c.Mailer.URL = strings.TrimRight(c.Mailer.URL, "/")
+	if c.WebURL != "" {
+		if !strings.HasPrefix(c.WebURL, "http://") && !strings.HasPrefix(c.WebURL, "https://") {
+			return fmt.Errorf("web_url: %q does not start with http:// or https://", c.WebURL)
+		}
+		if !strings.HasSuffix(c.WebURL, "/") {
+			c.WebURL += "/"
+		}
+	}
 	if c.MessageCharset == "" {
 		c.MessageCharset = "CP866"
 	}

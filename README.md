@@ -60,8 +60,12 @@ The design is in [docs/design.md](docs/design.md), the plan in
   the caller's last call, marked and in a list of their own; a search by
   name and description. In the browser terminal a download is an
   ordinary browser download, through a link made for the caller that
-  works for an hour (and resumes). Downloads per day and megabytes per
-  day by level. Telnet downloads (ZModem) come next.
+  works for an hour (and resumes). On telnet, ZModem: SyncTERM,
+  NetRunner, Tera Term, qodem and lrzsz's `rz` start receiving by
+  themselves; it resumes a file the terminal has part of. With `web_url`
+  set, a telnet caller may take a link to open in a browser instead
+  (and is offered one when their terminal has no ZModem). Downloads per
+  day and megabytes per day by level.
 - The sysop menu (`*` in the main menu, level 255 only): the users, those
   waiting for validation first, to validate, set level and flags, unlock,
   close, give a new password or delete; disconnecting a node. Every change
