@@ -12,10 +12,6 @@ milestones. Other programs of the suite keep their own TODO.
 - **Try ZModem with real terminals:** SyncTERM, NetRunner, Tera Term,
   lrzsz's `rz` (through `telnet -8` or similar). 0.4.0 was tested only
   against the tests' own receiver (internal/zmtest).
-- **monode** builds 0.4.0 once its PR #6 is merged: the reference has
-  the new settings; file echoes are under data, which the container
-  mounts already, and the compose file shows a volume for folders of the
-  sysop's own.
 
 ## Parked
 
@@ -36,6 +32,10 @@ milestones. Other programs of the suite keep their own TODO.
 
 ## Done
 
+- monode builds 0.4.0 (its PR #6, merged): the reference has the new
+  settings; file echoes are under data, which the container mounts
+  already, and the compose file shows a volume for folders of the
+  sysop's own.
 ### 0.4.0: files (2026-12-07)
 
 [v0.4.0](https://github.com/uncleeugene/avocado/releases/tag/v0.4.0):
