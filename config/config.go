@@ -146,6 +146,10 @@ type Config struct {
 	// PrivateLevel is the level needed to write private messages to
 	// other callers. Default: validated_level.
 	PrivateLevel int `yaml:"private_level"`
+	// PrivateArea is the local area private messages between callers are
+	// kept in; avocado creates it when the base does not have it. It is
+	// never listed with the other areas. Default: BBS.PRIVATE.
+	PrivateArea string `yaml:"private_area"`
 	// Origin is the origin line's text in echomail; the address is
 	// added after it. Default: the BBS's name.
 	Origin string `yaml:"origin"`
@@ -380,6 +384,12 @@ func (c *Config) fill(dir string) error {
 	}
 	if c.PrivateLevel < 0 || c.PrivateLevel > 255 {
 		return fmt.Errorf("private_level: levels go from 0 to 255: %d", c.PrivateLevel)
+	}
+	if c.PrivateArea == "" {
+		c.PrivateArea = "BBS.PRIVATE"
+	}
+	if strings.ContainsAny(c.PrivateArea, " \t") {
+		return fmt.Errorf("private_area: an area tag has no spaces: %q", c.PrivateArea)
 	}
 	if c.Areas == nil {
 		c.Areas = []AreaGroup{{Areas: []string{"*"}, Read: c.NewUserLevel, Write: c.ValidatedLevel}}

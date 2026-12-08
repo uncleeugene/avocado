@@ -1,6 +1,7 @@
 // Package msgs is avocado's access to motoss's message base: the areas
 // with each caller's new messages, reading and last-read positions, and
-// the callers' mailboxes in the netmail areas.
+// the callers' mailboxes: their private messages, in a local area of
+// their own, and netmail to them.
 //
 // As moread does, it reads with plain SQL from the message base spec on a
 // read-only connection, and writes (read marks, last-read) through
@@ -38,6 +39,10 @@ type Base struct {
 
 	mu         sync.Mutex
 	lastSerial uint32
+
+	// private is the area of private messages between callers; 0 when
+	// there is none (SetPrivate was not called, or failed).
+	private Area
 }
 
 // Open opens the message base at path, which motoss must have created.
@@ -169,9 +174,10 @@ type Letter struct {
 	Read bool
 }
 
-// Mailbox is the caller's netmail, oldest first: what was written to
-// their name at one of the node's addresses, and what they wrote. With
-// all (the sysop) it is every netmail message.
+// Mailbox is the caller's mail, oldest first: the private messages to
+// and from their name, and the netmail written to their name at one of
+// the node's addresses, and what they wrote. With all (the sysop) it is
+// every private message, everyone's.
 func (b *Base) Mailbox(reader, name string, addrs []string, all bool) ([]Letter, error) {
 	rows, err := b.db.Query(`
 		SELECT m.id, m.area_id, m.from_name, m.to_name, m.subject, coalesce(m.orig_addr, ''),
@@ -179,7 +185,7 @@ func (b *Base) Mailbox(reader, name string, addrs []string, all bool) ([]Letter,
 		       coalesce(a.default_charset, ''), coalesce(f.flags, 0)
 		FROM messages m JOIN areas a ON a.id = m.area_id
 		LEFT JOIN message_flags f ON f.message_id = m.id AND f.reader = ?
-		WHERE a.kind = 'netmail' ORDER BY m.id`, reader)
+		WHERE a.kind = 'netmail' OR a.id = ? ORDER BY m.id`, reader, b.private.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -221,9 +227,10 @@ func (b *Base) Mailbox(reader, name string, addrs []string, all bool) ([]Letter,
 			l.Written = time.Unix(written, 0).UTC()
 		}
 		l.Read = flags&msgbase.FlagRead != 0
-		l.ToMe = strings.EqualFold(strings.TrimSpace(l.To), name) && ours(dest)
-		wrote := strings.EqualFold(strings.TrimSpace(l.From), name) && ours(l.OrigAddr)
-		if l.ToMe || wrote || all {
+		private := b.private.ID != 0 && l.AreaID == b.private.ID
+		l.ToMe = strings.EqualFold(strings.TrimSpace(l.To), name) && (private || ours(dest))
+		wrote := strings.EqualFold(strings.TrimSpace(l.From), name) && (private || ours(l.OrigAddr))
+		if l.ToMe || wrote || (all && private) {
 			out = append(out, l)
 		}
 	}
@@ -307,26 +314,136 @@ func (b *Base) Post(o compose.Outgoing, writer string) (*msgbase.Message, error)
 	return b.post(o, writer, msgbase.LocalNew)
 }
 
-// PostPrivate stores a private message between callers: netmail from
-// and to the node's own address, as received mail, so that motoss never
-// sends it anywhere.
+// PostPrivate stores a private message between callers in the private
+// area: netmail from and to the node's own address, kept as received
+// mail. The area is local, and motoss never sends anything from it.
 func (b *Base) PostPrivate(o compose.Outgoing, writer string) (*msgbase.Message, error) {
+	if b.private.ID == 0 {
+		return nil, errors.New("msgs: no private area")
+	}
 	o.Netmail = true
 	o.Attr |= compose.AttrPrivate
+	o.AreaID = b.private.ID
 	return b.post(o, writer, msgbase.Received)
 }
 
-// Netmail is the netmail area private messages go in: the first by tag.
-func (b *Base) Netmail() (Area, bool) {
-	areas, err := b.Areas("")
-	if err == nil {
-		for _, a := range areas {
-			if a.Kind == msgbase.Netmail {
-				return a, true
-			}
+// Private is the area private messages go in, if there is one.
+func (b *Base) Private() (Area, bool) { return b.private, b.private.ID != 0 }
+
+// SetPrivate makes the area tagged tag (created as a local area when the
+// base does not have it) the area of private messages. An area of that
+// tag that is not local is refused: its mail could be sent out.
+//
+// Private messages written before there was such an area are moved into
+// it from the netmail areas: received netmail private between two names
+// isUser knows, from and to one of the node's addresses. It returns how
+// many it moved.
+func (b *Base) SetPrivate(tag string, addrs []string, isUser func(string) bool) (int, error) {
+	a, err := b.base.Area(tag)
+	switch {
+	case errors.Is(err, msgbase.ErrNotFound):
+		a = msgbase.Area{Tag: tag, Kind: msgbase.Local, Description: "Private messages between callers"}
+		if err := b.base.CreateArea(&a); err != nil {
+			return 0, err
+		}
+	case err != nil:
+		return 0, err
+	case a.Kind != msgbase.Local:
+		return 0, fmt.Errorf("msgs: area %s is %s, not local: private messages must not leave the node", tag, a.Kind)
+	}
+	b.private = Area{Area: a}
+	return b.movePrivate(addrs, isUser)
+}
+
+// movePrivate moves the old private messages to the private area (see
+// SetPrivate), with every reader's flags, oldest first so that the
+// replies find what they reply to there.
+func (b *Base) movePrivate(addrs []string, isUser func(string) bool) (int, error) {
+	if len(addrs) == 0 {
+		return 0, nil
+	}
+	ours := map[string]bool{}
+	for _, a := range addrs {
+		if fa, err := ftn.ParseAddr(a); err == nil {
+			ours[fa.String()] = true
 		}
 	}
-	return Area{}, false
+	rows, err := b.db.Query(`
+		SELECT m.id, m.from_name, m.to_name, coalesce(m.orig_addr, ''), coalesce(m.dest_addr, ''),
+		       coalesce(m.charset, ''), coalesce(a.default_charset, '')
+		FROM messages m JOIN areas a ON a.id = m.area_id
+		WHERE a.kind = 'netmail' AND m.state = 'received' AND m.orig_addr = m.dest_addr
+		  AND m.attr & ? <> 0 ORDER BY m.id`, compose.AttrPrivate)
+	if err != nil {
+		return 0, err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		var from, to []byte
+		var orig, dest, cs, areaCS string
+		if err := rows.Scan(&id, &from, &to, &orig, &dest, &cs, &areaCS); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		fa, err := ftn.ParseAddr(orig)
+		if err != nil || !ours[fa.String()] {
+			continue
+		}
+		dec := b.decoder(cs, areaCS)
+		if isUser(strings.TrimSpace(dec(from))) && isUser(strings.TrimSpace(dec(to))) {
+			ids = append(ids, id)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(ids) == 0 {
+		return 0, err
+	}
+	type flag struct {
+		reader string
+		flags  uint32
+	}
+	flags := map[int64][]flag{}
+	for _, id := range ids {
+		fr, err := b.db.Query(`SELECT reader, flags FROM message_flags WHERE message_id = ?`, id)
+		if err != nil {
+			return 0, err
+		}
+		for fr.Next() {
+			var f flag
+			if err := fr.Scan(&f.reader, &f.flags); err != nil {
+				fr.Close()
+				return 0, err
+			}
+			flags[id] = append(flags[id], f)
+		}
+		fr.Close()
+	}
+	err = b.base.Update(func(tx msgbase.Base) error {
+		for _, id := range ids {
+			m, err := tx.Get(id)
+			if err != nil {
+				return err
+			}
+			m.ID, m.AreaID, m.ReplyToID = 0, b.private.ID, 0
+			if err := tx.Add(m); err != nil {
+				return err
+			}
+			for _, f := range flags[id] {
+				if err := tx.SetFlags(f.reader, m.ID, f.flags, 0); err != nil {
+					return err
+				}
+			}
+			if err := tx.Delete(id); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return len(ids), nil
 }
 
 func (b *Base) post(o compose.Outgoing, writer string, state msgbase.State) (*msgbase.Message, error) {

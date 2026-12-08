@@ -68,8 +68,7 @@ func TestWriting(t *testing.T) {
 	c.expect("Your choice")
 	c.hangUp()
 
-	areas, _ := sys.Msgs.Areas("Ann Example")
-	ids, _ := sys.Msgs.IDs(areas[2].ID)
+	ids, _ := sys.Msgs.IDs(tagged(t, sys, "TEST.ECHO").ID)
 	orig, _ := sys.Msgs.Get(ids[2])
 	m, _ := sys.Msgs.Get(ids[len(ids)-1])
 	if len(ids) != 4 || m.Reply != orig.MsgID || m.ReplyToID != orig.ID || m.Charset != "CP866" || m.OrigAddr != "2:9999/1" {
@@ -112,8 +111,7 @@ func TestCanWrite(t *testing.T) {
 		{Name: "Local", Areas: []string{"LOCAL.*"}, Read: 10, Write: 10},
 		{Name: "Echoes", Areas: []string{"*"}, Read: 10, Write: 20, WriteFlags: "F"},
 	}
-	areas, _ := sys.Msgs.Areas("x")
-	local, echo := areas[0], areas[2]
+	local, echo := tagged(t, sys, "LOCAL.CHAT"), tagged(t, sys, "TEST.ECHO")
 	s := &Session{sys: sys, user: &users.User{Name: "Ann Example", Level: 20}}
 	if ok, _ := s.canWrite(local); !ok {
 		t.Error("local closed")

@@ -371,11 +371,16 @@ The sysop sees all netmail.
   messages carry MSGID, REPLY, CHRS, TZUTC, a tearline (`avocado 0.1`) and
   the origin (`bbs.origin`, default the node's name and address).
 - **Private messages** between callers: a caller writes to another
-  user's name, and avocado stores the message in the netmail area,
-  addressed to that name at the node's main address, as received mail
-  (`state = 'received'`): motoss exports only `local` messages, so it
-  never leaves the node, and moread shows the sysop's ones. Any caller
-  who may write may send them.
+  user's name, and avocado stores the message in the private area
+  (`private_area`, default `BBS.PRIVATE`, of kind `local`, created when
+  missing), addressed to that name at the node's main address, as
+  received mail (`state = 'received'`). A local area is never exported,
+  so it never leaves the node, and it is kept apart from the sysop's real
+  netmail. The area is not listed with the others; callers read their
+  letters in the mailbox, the sysop everyone's (A switches). In 0.4 and
+  before they were in the netmail area; at startup avocado moves those
+  (private, received, from and to one of the node's addresses, between
+  two users) to the private area, with their read flags.
 - **Netmail out** (to another FidoNet address) from a caller, from their
   name at the node's main address, with the nodelist index to look
   addresses up by sysop name, as moread does. It is **premoderated**: it

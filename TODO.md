@@ -12,6 +12,12 @@ milestones. Other programs of the suite keep their own TODO.
 - **Try ZModem with real terminals:** SyncTERM, NetRunner, Tera Term,
   lrzsz's `rz` (through `telnet -8` or similar). 0.4.0 was tested only
   against the tests' own receiver (internal/zmtest).
+- **Private area** (branch feature/private-area, not released): private
+  messages in a local area of their own (`private_area`, default
+  BBS.PRIVATE), apart from netmail; the old ones move there at startup;
+  the sysop's A in the mailbox shows everyone's. To do after the release:
+  monode's reference declares the area in tosser.areas and shows
+  `bbs.private_area`; motoss's spec 3.4 could say avocado uses it.
 
 ## Parked
 

@@ -93,8 +93,8 @@ func TestPrivateMessages(t *testing.T) {
 	bob.typeText("q\r")
 	bob.hangUp()
 
-	net, _ := sys.Msgs.Netmail()
-	ids, _ := sys.Msgs.IDs(net.ID)
+	priv, _ := sys.Msgs.Private()
+	ids, _ := sys.Msgs.IDs(priv.ID)
 	first, _ := sys.Msgs.Get(ids[len(ids)-2])
 	reply, _ := sys.Msgs.Get(ids[len(ids)-1])
 	for _, m := range []*msgbase.Message{first, reply} {
@@ -116,5 +116,72 @@ func TestPrivateMessages(t *testing.T) {
 	box, _ := sys.Msgs.Mailbox("Ann Example", "Ann Example", sys.Cfg.Addresses, false)
 	if l := box[len(box)-1]; !l.ToMe || l.Subject != "Re: Hi Bob" || l.Read {
 		t.Errorf("Ann's mailbox: %+v", l)
+	}
+}
+
+// The sysop's mailbox shows their own letters; A switches to every
+// caller's private messages and back. The private area is not listed
+// with the message areas.
+func TestSysopSeesPrivate(t *testing.T) {
+	sys := withMail(t)
+	sys.Cfg.Address = "2:9999/1"
+	sys.Users.Create(&users.User{Name: "Ann Example", Level: 20, Hotkeys: true, Pager: true, LineEditor: true}, "secret12")
+	sys.Users.Create(&users.User{Name: "Bob", Level: 20, Hotkeys: true, Pager: true}, "secret12")
+	sys.Users.Create(&users.User{Name: "Sysop", Level: users.SysopLevel, Hotkeys: true, Pager: true}, "secret12")
+
+	ann := call(t, sys, "web")
+	logInAs(t, ann, "Ann Example")
+	ann.expect("Read them now?")
+	ann.typeText("n")
+	ann.typeText("M")
+	ann.expect("W writes to another caller")
+	ann.typeText("w\r")
+	ann.typeText("Bob\r")
+	ann.expect("Subject:")
+	ann.typeText("Secret plans\r")
+	ann.typeText("Just between us.\r/s\r")
+	ann.expect("Sent. Bob finds it in their mailbox.")
+	ann.hangUp()
+
+	op := call(t, sys, "web")
+	logInAs(t, op, "Sysop")
+	op.expect("Read them now?")
+	op.typeText("n")
+	op.typeText("M")
+	op.expect("Your mailbox is empty.")
+	op.expect("A shows everyone's letters.")
+	op.typeText("a\r")
+	op.expect("Every caller's private messages")
+	op.expect("Ann Example > Bob")
+	op.expect("Secret plans")
+	op.expect("A shows only yours.")
+	op.typeText("1\r")
+	op.expect("Just between us.")
+	op.typeText("q")
+	op.expect("A shows only yours.")
+	op.typeText("a\r")
+	op.expect("Your mailbox is empty.")
+	op.typeText("\r")
+	op.expect("Your choice")
+	op.typeText("A")
+	op.expect("TEST.ECHO")
+	op.expect("Area number or name")
+	op.typeText("\r")
+	op.hangUp()
+	op.mu.Lock()
+	seen := op.seen.String()
+	op.mu.Unlock()
+	if strings.Contains(seen, "BBS.PRIVATE") {
+		t.Error("the private area is listed")
+	}
+
+	// Bob's own view: his letter, not as anyone else's.
+	box, _ := sys.Msgs.Mailbox("Bob", "Bob", sys.Cfg.Addresses, false)
+	if len(box) != 1 || !box[0].ToMe || box[0].Subject != "Secret plans" {
+		t.Errorf("Bob's mailbox: %+v", box)
+	}
+	// Ann's: her netmail and the letter she wrote.
+	if box, _ := sys.Msgs.Mailbox("Ann Example", "Ann Example", sys.Cfg.Addresses, false); len(box) != 3 {
+		t.Errorf("Ann's mailbox: %d letters", len(box))
 	}
 }

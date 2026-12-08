@@ -28,7 +28,8 @@ type shownArea struct {
 }
 
 // visibleAreas are the echo and local areas the caller may read, by
-// group, then tag. Netmail, bad and dupe areas are never listed.
+// group, then tag. Netmail, bad and dupe areas are never listed, nor the
+// private messages' area (they are read in the mailbox).
 func (s *Session) visibleAreas() ([]shownArea, error) {
 	all, err := s.sys.Msgs.Areas(s.user.Name)
 	if err != nil {
@@ -38,7 +39,7 @@ func (s *Session) visibleAreas() ([]shownArea, error) {
 	var out []shownArea
 	for g := range cfg.Areas {
 		for _, a := range all {
-			if a.Kind != msgbase.Echo && a.Kind != msgbase.Local {
+			if a.Kind != msgbase.Echo && a.Kind != msgbase.Local || strings.EqualFold(a.Tag, cfg.PrivateArea) {
 				continue
 			}
 			if cfg.GroupOf(a.Tag) != g || !cfg.Areas[g].Readable(s.user.Level, s.user.Flags) {
@@ -459,19 +460,39 @@ func (s *Session) mailbox() error {
 	}
 	for {
 		s.node.set(func(n *NodeInfo) { n.Doing = "Mailbox" })
-		box, err := s.sys.Msgs.Mailbox(s.user.Name, s.user.Name, s.sys.Cfg.Addresses, s.isSysop())
+		everyone := s.isSysop() && s.everyone
+		box, err := s.sys.Msgs.Mailbox(s.user.Name, s.user.Name, s.sys.Cfg.Addresses, everyone)
 		if err != nil {
 			return err
 		}
 		s.heading("mailbox.title")
+		if everyone {
+			s.line("mailbox.everyone")
+		}
 		write := s.canPrivate()
+		// The sysop's A switches between their own letters and everyone's.
+		toggle := ""
+		if s.isSysop() {
+			toggle = s.tr("mailbox.show_mine")
+			if !s.everyone {
+				toggle = s.tr("mailbox.show_everyone")
+			}
+		}
 		if len(box) == 0 {
 			s.line("mailbox.empty")
-			if !write {
+			if !write && toggle == "" {
 				return s.pause()
 			}
-			choice, err := s.ask("\r\n"+s.tr("mailbox.choose_empty"), inputOpts{max: 6})
-			if err != nil || !strings.EqualFold(choice, "w") {
+			prompt := s.tr("mailbox.choose_empty")
+			if !write {
+				prompt = s.tr("mailbox.choose_none")
+			}
+			choice, err := s.ask("\r\n"+toggle+prompt, inputOpts{max: 6})
+			if err == nil && toggle != "" && strings.EqualFold(choice, "a") {
+				s.everyone = !s.everyone
+				continue
+			}
+			if err != nil || !write || !strings.EqualFold(choice, "w") {
 				return err
 			}
 			if err := s.writePrivate(nil); err != nil {
@@ -487,8 +508,11 @@ func (s *Session) mailbox() error {
 		firstNew := -1
 		for i, l := range box {
 			mark, who, c := col(8)+"> ", l.To, 7
-			if l.ToMe || (s.isSysop() && !strings.EqualFold(l.From, s.user.Name)) {
+			if l.ToMe {
 				mark, who, c = col(2)+"< ", l.From, 15
+			} else if !strings.EqualFold(strings.TrimSpace(l.From), s.user.Name) {
+				// Someone else's letter, in the sysop's view of everyone's.
+				mark, who = col(8)+"  ", l.From+" > "+l.To
 			}
 			newText := ""
 			if l.ToMe && !l.Read {
@@ -514,9 +538,13 @@ func (s *Session) mailbox() error {
 		if write {
 			prompt = s.tr("mailbox.write") + prompt
 		}
-		choice, err := s.ask("\r\n"+prompt, inputOpts{max: 6})
+		choice, err := s.ask("\r\n"+toggle+prompt, inputOpts{max: 6})
 		if err != nil || strings.EqualFold(choice, "q") {
 			return err
+		}
+		if toggle != "" && strings.EqualFold(choice, "a") {
+			s.everyone = !s.everyone
+			continue
 		}
 		if write && strings.EqualFold(choice, "w") {
 			if err := s.writePrivate(nil); err != nil {

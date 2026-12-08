@@ -20,7 +20,27 @@ func withMail(t *testing.T) *System {
 	t.Cleanup(func() { mb.Close() })
 	sys.Msgs = mb
 	sys.Cfg.Addresses = []string{"2:9999/1"}
+	sys.Cfg.PrivateArea = "BBS.PRIVATE"
+	if _, err := mb.SetPrivate("BBS.PRIVATE", sys.Cfg.Addresses, func(string) bool { return true }); err != nil {
+		t.Fatal(err)
+	}
 	return sys
+}
+
+// tagged is the base's area with the tag.
+func tagged(t *testing.T, sys *System, tag string) msgs.Area {
+	t.Helper()
+	areas, err := sys.Msgs.Areas("x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range areas {
+		if a.Tag == tag {
+			return a
+		}
+	}
+	t.Fatalf("no area %s", tag)
+	return msgs.Area{}
 }
 
 // A caller with new mail is offered the scan at login: their letter

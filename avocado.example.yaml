@@ -66,6 +66,12 @@ message_charset: CP866
 # Default: validated_level.
 # private_level: 20
 
+# The local area private messages are kept in, apart from netmail. avocado
+# creates it when the message base does not have it; declare it in
+# tosser.areas (type: local) too, to give it a description. An area of
+# this tag that is not local is refused. Default: BBS.PRIVATE.
+# private_area: BBS.PRIVATE
+
 # Writing. The origin line's text (the address is added). Default: name.
 # origin: Jazz Station BBS, Bay Side
 # The tearline's text. Default: "avocado <version>".
