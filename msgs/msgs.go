@@ -1,7 +1,7 @@
 // Package msgs is avocado's access to motoss's message base: the areas
 // with each caller's new messages, reading and last-read positions, and
-// the callers' mailboxes: their private messages, in a local area of
-// their own, and netmail to them.
+// the callers' mailboxes (their private messages, in a local area of
+// their own) and their FidoNet netmail, which is apart.
 //
 // As moread does, it reads with plain SQL from the message base spec on a
 // read-only connection, and writes (read marks, last-read) through
@@ -174,22 +174,20 @@ type Letter struct {
 	Read bool
 }
 
-// Mailbox is the caller's mail, oldest first: the private messages to
-// and from their name, and the netmail written to their name at one of
-// the node's addresses, and what they wrote. With all (the sysop) it is
-// every private message, everyone's.
-func (b *Base) Mailbox(reader, name string, addrs []string, all bool) ([]Letter, error) {
-	rows, err := b.db.Query(`
-		SELECT m.id, m.area_id, m.from_name, m.to_name, m.subject, coalesce(m.orig_addr, ''),
-		       coalesce(m.dest_addr, ''), coalesce(m.written_at, 0), coalesce(m.charset, ''),
-		       coalesce(a.default_charset, ''), coalesce(f.flags, 0)
-		FROM messages m JOIN areas a ON a.id = m.area_id
-		LEFT JOIN message_flags f ON f.message_id = m.id AND f.reader = ?
-		WHERE a.kind = 'netmail' OR a.id = ? ORDER BY m.id`, reader, b.private.ID)
-	if err != nil {
-		return nil, err
+// Mailbox is the caller's private messages, oldest first: those to and
+// from their name in the private area. With all (the sysop) it is every
+// caller's.
+func (b *Base) Mailbox(reader, name string, all bool) ([]Letter, error) {
+	if b.private.ID == 0 {
+		return nil, nil
 	}
-	defer rows.Close()
+	return b.letters(`a.id = ?`, []any{b.private.ID}, reader, name, nil, all)
+}
+
+// Netmail is the caller's FidoNet netmail, oldest first: what was written
+// to their name at one of the node's addresses, and what they wrote from
+// one. With all (the sysop) it is every message of the netmail areas.
+func (b *Base) Netmail(reader, name string, addrs []string, all bool) ([]Letter, error) {
 	var mine []ftn.Addr
 	for _, a := range addrs {
 		if fa, err := ftn.ParseAddr(a); err == nil {
@@ -211,6 +209,27 @@ func (b *Base) Mailbox(reader, name string, addrs []string, all bool) ([]Letter,
 		}
 		return false
 	}
+	return b.letters(`a.kind = 'netmail'`, nil, reader, name, ours, all)
+}
+
+// letters lists the messages of the areas where says, for a reader: to
+// or from name (at one of the node's addresses, when ours is given), or
+// with all every one.
+func (b *Base) letters(where string, args []any, reader, name string, ours func(string) bool, all bool) ([]Letter, error) {
+	rows, err := b.db.Query(`
+		SELECT m.id, m.area_id, m.from_name, m.to_name, m.subject, coalesce(m.orig_addr, ''),
+		       coalesce(m.dest_addr, ''), coalesce(m.written_at, 0), coalesce(m.charset, ''),
+		       coalesce(a.default_charset, ''), coalesce(f.flags, 0)
+		FROM messages m JOIN areas a ON a.id = m.area_id
+		LEFT JOIN message_flags f ON f.message_id = m.id AND f.reader = ?
+		WHERE `+where+` ORDER BY m.id`, append([]any{reader}, args...)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	if ours == nil {
+		ours = func(string) bool { return true }
+	}
 	var out []Letter
 	for rows.Next() {
 		var l Letter
@@ -227,10 +246,9 @@ func (b *Base) Mailbox(reader, name string, addrs []string, all bool) ([]Letter,
 			l.Written = time.Unix(written, 0).UTC()
 		}
 		l.Read = flags&msgbase.FlagRead != 0
-		private := b.private.ID != 0 && l.AreaID == b.private.ID
-		l.ToMe = strings.EqualFold(strings.TrimSpace(l.To), name) && (private || ours(dest))
-		wrote := strings.EqualFold(strings.TrimSpace(l.From), name) && (private || ours(l.OrigAddr))
-		if l.ToMe || wrote || (all && private) {
+		l.ToMe = strings.EqualFold(strings.TrimSpace(l.To), name) && ours(dest)
+		wrote := strings.EqualFold(strings.TrimSpace(l.From), name) && ours(l.OrigAddr)
+		if l.ToMe || wrote || all {
 			out = append(out, l)
 		}
 	}

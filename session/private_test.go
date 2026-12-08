@@ -24,8 +24,9 @@ func logInAs(t *testing.T, c *caller, name string) {
 }
 
 // Ann writes Bob a private message while he is online; he is told at his
-// next menu, reads it in his mailbox and replies. Letters from outside
-// the BBS cannot be answered this way yet.
+// next menu, reads it in his mailbox and replies. The mailbox has only
+// private messages: Ann's netmail is not there, and below netmail_level
+// she has no Netmail either.
 func TestPrivateMessages(t *testing.T) {
 	sys := withMail(t)
 	sys.Cfg.Address = "2:9999/1"
@@ -56,18 +57,20 @@ func TestPrivateMessages(t *testing.T) {
 	ann.typeText("Coffee tomorrow?\r/s\r")
 	ann.expect("Sent. Bob finds it in their mailbox.")
 	ann.typeText(" ")
-	// A letter from outside: no private reply.
-	ann.expect("Letter number")
-	ann.typeText("1\r")
-	ann.expect("Netmail to Ann")
-	ann.typeText("r")
-	ann.expect("came from outside the BBS")
-	ann.typeText(" ")
-	ann.typeText("q")
+	ann.expect("Hi Bob")
 	ann.expect("Letter number")
 	ann.typeText("q\r")
 	ann.expect("Your choice")
+	ann.typeText("E") // not hers: nothing happens
+	ann.typeText("W")
+	ann.expect("Press any key")
 	ann.hangUp()
+	ann.mu.Lock()
+	seen := ann.seen.String()
+	ann.mu.Unlock()
+	if strings.Contains(seen, "Netmail to Ann") || strings.Contains(seen, "Netmail") {
+		t.Error("netmail shown below netmail_level")
+	}
 
 	bob.typeText("W") // who is online, then back at the menu
 	bob.expect("Press any key")
@@ -113,15 +116,16 @@ func TestPrivateMessages(t *testing.T) {
 	if body := strings.Join(text, "\n"); !strings.Contains(body, " AE> Coffee tomorrow?") || !strings.Contains(body, "Sure!") {
 		t.Errorf("reply:\n%s", body)
 	}
-	box, _ := sys.Msgs.Mailbox("Ann Example", "Ann Example", sys.Cfg.Addresses, false)
+	box, _ := sys.Msgs.Mailbox("Ann Example", "Ann Example", false)
 	if l := box[len(box)-1]; !l.ToMe || l.Subject != "Re: Hi Bob" || l.Read {
 		t.Errorf("Ann's mailbox: %+v", l)
 	}
 }
 
 // The sysop's mailbox shows their own letters; A switches to every
-// caller's private messages and back. The private area is not listed
-// with the message areas.
+// caller's private messages and back. Netmail is not in the mailbox but
+// under Netmail, all of it. The private area is not listed with the
+// message areas.
 func TestSysopSeesPrivate(t *testing.T) {
 	sys := withMail(t)
 	sys.Cfg.Address = "2:9999/1"
@@ -167,6 +171,15 @@ func TestSysopSeesPrivate(t *testing.T) {
 	op.expect("TEST.ECHO")
 	op.expect("Area number or name")
 	op.typeText("\r")
+	op.expect("Your choice")
+	// Netmail is apart, and the sysop reads all of it.
+	op.typeText("E")
+	op.expect("Netmail")
+	op.expect("To Ann")
+	op.expect("To Carl")
+	op.expect("Letter number")
+	op.typeText("\r")
+	op.expect("Your choice")
 	op.hangUp()
 	op.mu.Lock()
 	seen := op.seen.String()
@@ -176,12 +189,12 @@ func TestSysopSeesPrivate(t *testing.T) {
 	}
 
 	// Bob's own view: his letter, not as anyone else's.
-	box, _ := sys.Msgs.Mailbox("Bob", "Bob", sys.Cfg.Addresses, false)
+	box, _ := sys.Msgs.Mailbox("Bob", "Bob", false)
 	if len(box) != 1 || !box[0].ToMe || box[0].Subject != "Secret plans" {
 		t.Errorf("Bob's mailbox: %+v", box)
 	}
-	// Ann's: her netmail and the letter she wrote.
-	if box, _ := sys.Msgs.Mailbox("Ann Example", "Ann Example", sys.Cfg.Addresses, false); len(box) != 3 {
+	// Ann's: the letter she wrote.
+	if box, _ := sys.Msgs.Mailbox("Ann Example", "Ann Example", false); len(box) != 1 {
 		t.Errorf("Ann's mailbox: %d letters", len(box))
 	}
 }

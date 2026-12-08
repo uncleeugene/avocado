@@ -20,7 +20,8 @@ func TestDefaultsAndLimits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.TelnetListen != ":2323" || c.WebListen != "" || c.MaxNodes != 8 || c.Validate != "sysop" || !strings.HasSuffix(c.DataDir, "data") {
+	if c.TelnetListen != ":2323" || c.WebListen != "" || c.MaxNodes != 8 || c.Validate != "sysop" || !strings.HasSuffix(c.DataDir, "data") ||
+		c.NetmailLevel != SysopLevel || c.PrivateArea != "BBS.PRIVATE" {
 		t.Errorf("defaults: %+v", c)
 	}
 	if c.LevelOf(20).MinutesPerDay != 30 || c.LevelOf(60).MinutesPerCall != 20 || c.LevelOf(5) != (Level{}) || c.LevelOf(255) != (Level{}) {
@@ -33,10 +34,12 @@ func TestDefaultsAndLimits(t *testing.T) {
 		t.Error("banned names")
 	}
 	for body, want := range map[string]string{
-		"validate: maybe\n":   "validate",
-		"charset: KOI8\n":     "charset",
-		"new_user_level: 300": "levels",
-		"bogus: 1\n":          "bogus",
+		"validate: maybe\n":    "validate",
+		"charset: KOI8\n":      "charset",
+		"new_user_level: 300":  "levels",
+		"netmail_level: 300\n": "netmail_level",
+		"private_area: A B\n":  "private_area",
+		"bogus: 1\n":           "bogus",
 	} {
 		if _, err := Load(write(t, body)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: %v", body, err)

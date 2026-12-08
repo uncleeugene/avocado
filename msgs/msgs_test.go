@@ -82,13 +82,13 @@ func TestAreasAndReading(t *testing.T) {
 	}
 }
 
-func TestMailbox(t *testing.T) {
+func TestNetmail(t *testing.T) {
 	b, err := Open(testbase.Scratch(t), "CP866")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer b.Close()
-	box, err := b.Mailbox("Ann Example", "ann example", []string{"2:9999/1", "2:9999/1.1"}, false)
+	box, err := b.Netmail("Ann Example", "ann example", []string{"2:9999/1", "2:9999/1.1"}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,11 +99,14 @@ func TestMailbox(t *testing.T) {
 	if strings.Join(subjects, ",") != "To Ann,From Ann" || !box[0].ToMe || box[1].ToMe || box[0].Read {
 		t.Errorf("mailbox: %+v", box)
 	}
-	// Without a private area, everyone's is nothing: other people's
-	// netmail is not the sysop's mailbox.
-	all, _ := b.Mailbox("Sysop", "Sysop", []string{"2:9999/1"}, true)
-	if len(all) != 0 {
+	// The sysop reads all of it.
+	all, _ := b.Netmail("Sysop", "Sysop", []string{"2:9999/1"}, true)
+	if len(all) != 4 {
 		t.Errorf("sysop: %d letters", len(all))
+	}
+	// Netmail is not the mailbox, which without a private area is empty.
+	if box, _ := b.Mailbox("Ann Example", "Ann Example", true); len(box) != 0 {
+		t.Errorf("mailbox: %+v", box)
 	}
 }
 
@@ -197,20 +200,25 @@ func TestPrivateArea(t *testing.T) {
 		return strings.Join(out, ",")
 	}
 	addrs := []string{"2:9999/1"}
-	bob, _ := b.Mailbox("Bob", "Bob", addrs, false)
+	bob, _ := b.Mailbox("Bob", "Bob", false)
 	if got := subjects(bob); got != "Hi Bob,Re: Hi Bob,Welcome" {
 		t.Errorf("Bob: %s", got)
 	}
-	// Ann has her netmail as well; a caller's all is not everyone's.
-	ann, _ := b.Mailbox("Ann Example", "Ann Example", addrs, false)
-	if got := subjects(ann); got != "To Ann,From Ann,Not a caller,Hi Bob,Re: Hi Bob" {
+	// Ann's mailbox has her private messages only; her netmail (and the
+	// letter that stayed there) is apart.
+	ann, _ := b.Mailbox("Ann Example", "Ann Example", false)
+	if got := subjects(ann); got != "Hi Bob,Re: Hi Bob" {
 		t.Errorf("Ann: %s", got)
 	}
-	sysop, _ := b.Mailbox("Sysop", "Sysop", addrs, false)
+	ann, _ = b.Netmail("Ann Example", "Ann Example", addrs, false)
+	if got := subjects(ann); got != "To Ann,From Ann,Not a caller" {
+		t.Errorf("Ann's netmail: %s", got)
+	}
+	sysop, _ := b.Mailbox("Sysop", "Sysop", false)
 	if got := subjects(sysop); got != "Welcome" {
 		t.Errorf("sysop, own: %s", got)
 	}
-	sysop, _ = b.Mailbox("Sysop", "Sysop", addrs, true)
+	sysop, _ = b.Mailbox("Sysop", "Sysop", true)
 	if got := subjects(sysop); got != "Hi Bob,Re: Hi Bob,Welcome" {
 		t.Errorf("sysop, everyone's: %s", got)
 	}

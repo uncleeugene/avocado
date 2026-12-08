@@ -43,11 +43,12 @@ func tagged(t *testing.T, sys *System, tag string) msgs.Area {
 	return msgs.Area{}
 }
 
-// A caller with new mail is offered the scan at login: their letter
-// first, then the areas; they follow a thread, quit, pick an area from the
-// list, and look at their mailbox.
+// A caller with new mail is offered the scan at login: their netmail
+// first (at netmail_level), then the areas; they follow a thread, quit,
+// pick an area from the list, and look at their netmail.
 func TestReadingMail(t *testing.T) {
 	sys := withMail(t)
+	sys.Cfg.NetmailLevel = 20
 	sys.Users.Create(&users.User{Name: "Ann Example", Level: 20, Hotkeys: true, Pager: true}, "secret12")
 	c := call(t, sys, "web")
 	c.expect("Language:")
@@ -58,12 +59,12 @@ func TestReadingMail(t *testing.T) {
 	c.typeText("secret12\r")
 	c.expect("Press any key")
 	c.typeText(" ")
-	c.expect("New letters in your mailbox: 1")
+	c.expect("New netmail: 1")
 	c.expect("New messages: 4, in areas: 2")
 	c.expect("Read them now?")
 	c.typeText("y")
 
-	c.expect("Your mailbox")
+	c.expect("Netmail")
 	c.expect("Bob, 2:9999/3")
 	c.expect("Ann Example, 2:9999/1")
 	c.expect("Netmail to Ann")
@@ -100,7 +101,7 @@ func TestReadingMail(t *testing.T) {
 	c.typeText("\r")
 	c.expect("Your choice")
 
-	c.typeText("M")
+	c.typeText("E")
 	c.expect("To Ann")
 	c.expect("From Ann")
 	c.expect("Letter number")

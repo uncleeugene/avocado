@@ -346,10 +346,12 @@ areas:
     write: 20
 ```
 
-Netmail, bad and dupe areas are never listed as areas. Netmail is the
-caller's **mailbox**: messages in the netmail area addressed to their name
-(at one of the node's addresses), and those they wrote; nobody else's.
-The sysop sees all netmail.
+Netmail, bad and dupe areas are never listed as areas. The caller's
+**mailbox** holds only private messages between callers (7.4). FidoNet
+netmail is apart, under **Netmail** in the main menu, for callers at
+`netmail_level` (default 255: the sysop only): messages in the netmail
+area addressed to their name (at one of the node's addresses), and those
+they wrote; nobody else's. The sysop sees all netmail.
 
 ### 7.3 Reading
 
@@ -416,8 +418,9 @@ afterwards, as its own piece of work.
 - **Last callers**, **user list** (names and locations only).
 - **Bulletins:** numbered screens in `screens/BULLETIN*.ANS`, the new ones
   shown at login.
-- **Mailbox:** private messages and netmail to the caller, and the
-  caller's own, with the netmail waiting for the sysop marked.
+- **Mailbox:** private messages to and from the caller. **Netmail**
+  (at `netmail_level`): FidoNet netmail to the caller and their own, with
+  the netmail waiting for the sysop marked.
 - **Page the sysop:** the page shows in the log and in the sysop's
   who-is-online, with the caller's note; real chat is later.
 - **Settings:** charset, language, screen height, hotkeys, editor,
