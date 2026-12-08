@@ -66,6 +66,12 @@ message_charset: CP866
 # Default: validated_level.
 # private_level: 20
 
+# The level needed to read FidoNet netmail on the BBS (Netmail in the main
+# menu): netmail to and from the caller's name at the node's addresses; the
+# sysop reads all of it. The mailbox has only private messages between
+# callers. Default: 255, the sysop only.
+# netmail_level: 255
+
 # The local area private messages are kept in, apart from netmail. avocado
 # creates it when the message base does not have it; declare it in
 # tosser.areas (type: local) too, to give it a description. An area of

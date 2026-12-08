@@ -176,8 +176,9 @@ type reading struct {
 	ids   []int64
 	pos   int
 	scan  bool // part of the new mail scan: the end goes on to the next area
-	// mailbox: show the addresses
-	netmail bool
+	// box is the mailbox read (boxPrivate, boxNetmail), whose letters show
+	// their addresses; "" for an area.
+	box string
 	// area is the area read, where replies and new messages go; nil in
 	// the mailbox.
 	area *msgs.Area
@@ -199,7 +200,7 @@ func (s *Session) reader(rd *reading) (stop bool, err error) {
 	if rd.area != nil {
 		writable, _ = s.canWrite(*rd.area)
 	}
-	private := rd.netmail && s.canPrivate()
+	private := rd.box == boxPrivate && s.canPrivate()
 	var cur *msgbase.Message
 	for {
 		if show {
@@ -415,7 +416,7 @@ func (s *Session) showMessage(rd *reading, m *msgbase.Message, areaCharset strin
 	from = pad(from, max(width-lw-3-utf8.RuneCountInString(date), 10))
 	b.WriteString(right(label(1)+col(15)+from, lw+2+utf8.RuneCountInString(from), 7, date))
 	to := h.To
-	if rd.netmail || h.DestAddr != "" {
+	if rd.box != "" || h.DestAddr != "" {
 		if h.DestAddr != "" {
 			to += ", " + h.DestAddr
 		}
@@ -453,33 +454,79 @@ func (s *Session) showMessage(rd *reading, m *msgbase.Message, areaCharset strin
 	return err
 }
 
-// mailbox lists the caller's letters and reads the one chosen.
-func (s *Session) mailbox() error {
+// The two mailboxes: private messages between callers, and FidoNet
+// netmail.
+const (
+	boxPrivate = "private"
+	boxNetmail = "netmail"
+)
+
+// mayNetmail reports whether the caller may read netmail on the BBS.
+func (s *Session) mayNetmail() bool {
+	return s.isSysop() || s.user.Level >= s.sys.Cfg.NetmailLevel
+}
+
+// mailbox lists the caller's private messages and reads the one chosen.
+func (s *Session) mailbox() error { return s.letterBox(boxPrivate) }
+
+// netmailBox lists the caller's FidoNet netmail (the sysop's: all of it)
+// and reads the one chosen.
+func (s *Session) netmailBox() error {
+	if !s.mayNetmail() {
+		return nil
+	}
+	return s.letterBox(boxNetmail)
+}
+
+// letters are the caller's letters of a box.
+func (s *Session) letters(kind string) ([]msgs.Letter, error) {
+	if kind == boxNetmail {
+		if !s.mayNetmail() {
+			return nil, nil
+		}
+		return s.sys.Msgs.Netmail(s.user.Name, s.user.Name, s.sys.Cfg.Addresses, s.isSysop())
+	}
+	return s.sys.Msgs.Mailbox(s.user.Name, s.user.Name, s.isSysop() && s.everyone)
+}
+
+// letterBox lists the letters of a box and reads the one chosen. In the
+// private one the caller may write (W), and the sysop switches between
+// their own letters and everyone's (A).
+func (s *Session) letterBox(kind string) error {
 	if s.sys.Msgs == nil {
 		return s.noBase()
 	}
+	private := kind == boxPrivate
+	keys := "mailbox."
+	if !private {
+		keys = "netmail."
+	}
 	for {
-		s.node.set(func(n *NodeInfo) { n.Doing = "Mailbox" })
-		everyone := s.isSysop() && s.everyone
-		box, err := s.sys.Msgs.Mailbox(s.user.Name, s.user.Name, s.sys.Cfg.Addresses, everyone)
+		s.node.set(func(n *NodeInfo) {
+			n.Doing = "Mailbox"
+			if !private {
+				n.Doing = "Netmail"
+			}
+		})
+		box, err := s.letters(kind)
 		if err != nil {
 			return err
 		}
-		s.heading("mailbox.title")
-		if everyone {
+		s.heading(keys + "title")
+		if private && s.isSysop() && s.everyone {
 			s.line("mailbox.everyone")
 		}
-		write := s.canPrivate()
+		write := private && s.canPrivate()
 		// The sysop's A switches between their own letters and everyone's.
 		toggle := ""
-		if s.isSysop() {
+		if private && s.isSysop() {
 			toggle = s.tr("mailbox.show_mine")
 			if !s.everyone {
 				toggle = s.tr("mailbox.show_everyone")
 			}
 		}
 		if len(box) == 0 {
-			s.line("mailbox.empty")
+			s.line(keys + "empty")
 			if !write && toggle == "" {
 				return s.pause()
 			}
@@ -567,26 +614,40 @@ func (s *Session) mailbox() error {
 		for i, l := range box {
 			ids[i] = l.ID
 		}
-		if _, err := s.reader(&reading{title: s.tr("mailbox.title"), ids: ids, pos: pos, netmail: true}); err != nil {
+		if _, err := s.reader(&reading{title: s.tr(keys + "title"), ids: ids, pos: pos, box: kind}); err != nil {
 			return err
 		}
 	}
 }
 
-// newMail counts the caller's new letters and new messages.
-func (s *Session) newMail() (letters []int64, areas []shownArea, count int, err error) {
-	box, err := s.sys.Msgs.Mailbox(s.user.Name, s.user.Name, s.sys.Cfg.Addresses, false)
-	if err != nil {
-		return nil, nil, 0, err
-	}
-	for _, l := range box {
-		if l.ToMe && !l.Read {
-			letters = append(letters, l.ID)
+// newMail counts the caller's new mail: private letters, netmail (for
+// those who may read it there) and messages in the areas.
+func (s *Session) newMail() (letters, netmail []int64, areas []shownArea, count int, err error) {
+	unread := func(kind string) ([]int64, error) {
+		box, err := s.letters(kind)
+		var ids []int64
+		for _, l := range box {
+			if l.ToMe && !l.Read {
+				ids = append(ids, l.ID)
+			}
 		}
+		return ids, err
+	}
+	// The private box with the caller's own letters only, even for a
+	// sysop looking at everyone's.
+	everyone := s.everyone
+	s.everyone = false
+	letters, err = unread(boxPrivate)
+	s.everyone = everyone
+	if err != nil {
+		return
+	}
+	if netmail, err = unread(boxNetmail); err != nil {
+		return
 	}
 	all, err := s.visibleAreas()
 	if err != nil {
-		return nil, nil, 0, err
+		return
 	}
 	for _, a := range all {
 		if a.New > 0 {
@@ -594,22 +655,32 @@ func (s *Session) newMail() (letters []int64, areas []shownArea, count int, err 
 			count += a.New
 		}
 	}
-	return letters, areas, count, nil
+	return
 }
 
-// newScan reads the caller's new mail: their letters first, then the
-// areas with new messages.
+// newScan reads the caller's new mail: their letters first, then their
+// netmail, then the areas with new messages.
 func (s *Session) newScan() error {
 	if s.sys.Msgs == nil {
 		return s.noBase()
 	}
 	s.node.set(func(n *NodeInfo) { n.Doing = "New mail scan" })
-	letters, areas, _, err := s.newMail()
+	letters, netmail, areas, _, err := s.newMail()
 	if err != nil {
 		return err
 	}
-	if len(letters) > 0 {
-		stop, err := s.reader(&reading{title: s.tr("mailbox.title"), ids: letters, scan: true, netmail: true})
+	for _, b := range []struct {
+		kind string
+		ids  []int64
+	}{{boxPrivate, letters}, {boxNetmail, netmail}} {
+		if len(b.ids) == 0 {
+			continue
+		}
+		title := "mailbox.title"
+		if b.kind == boxNetmail {
+			title = "netmail.title"
+		}
+		stop, err := s.reader(&reading{title: s.tr(title), ids: b.ids, scan: true, box: b.kind})
 		if err != nil || stop {
 			return err
 		}
@@ -621,7 +692,7 @@ func (s *Session) newScan() error {
 		}
 	}
 	s.cls()
-	if len(letters) == 0 && len(areas) == 0 {
+	if len(letters) == 0 && len(netmail) == 0 && len(areas) == 0 {
 		s.line("scan.none")
 	} else {
 		s.line("scan.done")
@@ -634,17 +705,20 @@ func (s *Session) mailAtLogin() error {
 	if s.sys.Msgs == nil {
 		return nil
 	}
-	letters, areas, count, err := s.newMail()
+	letters, netmail, areas, count, err := s.newMail()
 	if err != nil {
 		s.sys.Log.Printf("node %d: new mail: %v", s.node.Num, err)
 		return nil
 	}
-	if len(letters) == 0 && count == 0 {
+	if len(letters) == 0 && len(netmail) == 0 && count == 0 {
 		return nil
 	}
 	s.cls()
 	if len(letters) > 0 {
 		s.line("scan.letters", "n", len(letters))
+	}
+	if len(netmail) > 0 {
+		s.line("scan.netmail", "n", len(netmail))
 	}
 	if count > 0 {
 		s.line("scan.messages", "n", count, "areas", len(areas))

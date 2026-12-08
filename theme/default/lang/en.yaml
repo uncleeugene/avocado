@@ -75,6 +75,7 @@ menu:
     areas: Message areas
     newscan: New mail scan
     mailbox: Your mailbox
+    netmail: Netmail
     files: Files
     sysop: Sysop menu
     who: Who is online
@@ -259,12 +260,17 @@ mailbox:
   choose_none: "|11Letter number |08(|07Enter: back|08)|11: |15"
   write: "|07W writes to another caller. "
   choose_empty: "|11W writes to another caller |08(|07Enter: back|08)|11: |15"
-  everyone: "|08Every caller's private messages, and your netmail.|07"
+  everyone: "|08Every caller's private messages.|07"
   show_everyone: "|07A shows everyone's letters. "
   show_mine: "|07A shows only yours. "
 
+netmail:
+  title: Netmail
+  empty: "|07No netmail for you."
+
 scan:
   letters: "|07New letters in your mailbox: |15{n}|07."
+  netmail: "|07New netmail: |15{n}|07."
   messages: "|07New messages: |15{n}|07, in areas: |15{areas}|07."
   now: "|07Read them now?"
   none: "|07No new mail."

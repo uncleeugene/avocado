@@ -42,10 +42,12 @@ The design is in [docs/design.md](docs/design.md), the plan in
   The groups' write levels and write flags, and motoss's read-only areas,
   say who may write. After a post avocado asks momail for a toss, or
   raises its poke flag; posts close together make one toss.
-- Each caller's mailbox: their private messages, netmail to their name
-  at the node's addresses, and what they wrote. Callers see only their
-  own letters. The sysop sees their own too; A in the mailbox switches
-  to every caller's private messages and back.
+- Each caller's mailbox (M): their private messages, to and from them.
+  Callers see only their own letters. The sysop sees their own too; A in
+  the mailbox switches to every caller's private messages and back.
+- FidoNet netmail is apart, under Netmail (E in the main menu), for
+  callers at `netmail_level` (default: the sysop only): netmail to and
+  from their name at the node's addresses. The sysop reads all of it.
 - Private messages between callers: W in the mailbox writes to another
   caller by name, R in a letter from one answers it. They are kept in a
   local area of their own, `private_area` (default `BBS.PRIVATE`), which

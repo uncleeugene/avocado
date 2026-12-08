@@ -1,6 +1,6 @@
 # The main menu. Texts are keys of the language files (lang/*.yaml), or
 # plain text. Actions: menu NAME, back, screen NAME, areas, newscan,
-# mailbox, fileareas, newfiles, filesearch, who, lastcallers, userlist,
+# mailbox, netmail, fileareas, newfiles, filesearch, who, lastcallers, userlist,
 # info, settings, logoff; for the
 # sysop: useredit, hangup. An item with a level (0-255) or flags
 # (letters) shows only to callers who have them.
@@ -16,6 +16,10 @@ items:
   - key: M
     text: menu.main.mailbox
     do: mailbox
+  # Shown to callers at bbs.netmail_level (default: the sysop only).
+  - key: E
+    text: menu.main.netmail
+    do: netmail
   - key: F
     text: menu.main.files
     do: menu files

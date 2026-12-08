@@ -13,6 +13,10 @@ milestones. Other programs of the suite keep their own TODO.
   lrzsz's `rz` (through `telnet -8` or similar). 0.4.0 was tested only
   against the tests' own receiver (internal/zmtest).
 - motoss's spec 3.4 could say avocado uses the private area.
+- **Netmail apart** (branch feature/netmail-apart, not released): the
+  mailbox has only private messages; FidoNet netmail is under Netmail (E
+  in the main menu) at `netmail_level` (default: the sysop only), the
+  sysop's being all of it.
 
 ## Parked
 

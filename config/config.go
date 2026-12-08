@@ -146,6 +146,11 @@ type Config struct {
 	// PrivateLevel is the level needed to write private messages to
 	// other callers. Default: validated_level.
 	PrivateLevel int `yaml:"private_level"`
+	// NetmailLevel is the level needed to read FidoNet netmail on the BBS
+	// (Netmail in the main menu): netmail to and from the caller's name
+	// at the node's addresses; the sysop reads all of it. The mailbox has
+	// only private messages between callers. Default: the sysop only.
+	NetmailLevel int `yaml:"netmail_level"`
 	// PrivateArea is the local area private messages between callers are
 	// kept in; avocado creates it when the base does not have it. It is
 	// never listed with the other areas. Default: BBS.PRIVATE.
@@ -384,6 +389,12 @@ func (c *Config) fill(dir string) error {
 	}
 	if c.PrivateLevel < 0 || c.PrivateLevel > 255 {
 		return fmt.Errorf("private_level: levels go from 0 to 255: %d", c.PrivateLevel)
+	}
+	if c.NetmailLevel == 0 {
+		c.NetmailLevel = SysopLevel
+	}
+	if c.NetmailLevel < 1 || c.NetmailLevel > SysopLevel {
+		return fmt.Errorf("netmail_level: levels go from 1 to 255: %d", c.NetmailLevel)
 	}
 	if c.PrivateArea == "" {
 		c.PrivateArea = "BBS.PRIVATE"

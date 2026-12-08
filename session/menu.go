@@ -26,7 +26,8 @@ var actions = map[string]bool{
 	"settings":    false, // the caller's settings
 	"areas":       false, // the message areas
 	"newscan":     false, // read the new mail
-	"mailbox":     false, // the caller's netmail
+	"mailbox":     false, // the caller's private messages
+	"netmail":     false, // the caller's FidoNet netmail (netmail_level)
 	"fileareas":   false, // the file areas
 	"newfiles":    false, // the files new since the last call
 	"filesearch":  false, // search the file areas
@@ -87,6 +88,9 @@ func CheckMenus(th *theme.Theme) error {
 func (s *Session) may(it theme.Item) bool {
 	if s.user.Level >= users.SysopLevel {
 		return true
+	}
+	if verb, _, _ := strings.Cut(strings.TrimSpace(it.Do), " "); verb == "netmail" && !s.mayNetmail() {
+		return false
 	}
 	return s.user.Level >= it.Level && config.HasFlags(s.user.Flags, it.Flags)
 }
@@ -279,6 +283,8 @@ func (s *Session) do(it theme.Item) (redraw bool, err error) {
 		return true, s.newScan()
 	case "mailbox":
 		return true, s.mailbox()
+	case "netmail":
+		return true, s.netmailBox()
 	case "fileareas":
 		return true, s.fileAreas()
 	case "newfiles":
