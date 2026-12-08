@@ -13,6 +13,7 @@ milestones. Other programs of the suite keep their own TODO.
   lrzsz's `rz` (through `telnet -8` or similar). 0.4.0 was tested only
   against the tests' own receiver (internal/zmtest).
 - motoss's spec 3.4 could say avocado uses the private area.
+- **monode** builds 0.4.2 (and motoss 0.4.3) once its PR #8 is merged.
 
 ## Parked
 
