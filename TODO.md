@@ -12,11 +12,8 @@ milestones. Other programs of the suite keep their own TODO.
 - **Try ZModem with real terminals:** SyncTERM, NetRunner, Tera Term,
   lrzsz's `rz` (through `telnet -8` or similar). 0.4.0 was tested only
   against the tests' own receiver (internal/zmtest).
-- **Private area** (branch feature/private-area, not released): private
-  messages in a local area of their own (`private_area`, default
-  BBS.PRIVATE), apart from netmail; the old ones move there at startup;
-  the sysop's A in the mailbox shows everyone's. To do after the release:
-  monode's reference declares the area in tosser.areas and shows
+- **After the private area (0.4.1):** monode's reference could declare
+  BBS.PRIVATE in tosser.areas (type: local) and show
   `bbs.private_area`; motoss's spec 3.4 could say avocado uses it.
 
 ## Parked
@@ -38,6 +35,11 @@ milestones. Other programs of the suite keep their own TODO.
 
 ## Done
 
+- 0.4.1: private messages in a local area of their own (`private_area`,
+  default BBS.PRIVATE, created when missing, never listed with the
+  areas), apart from netmail; the old ones move there at startup with
+  their flags and threads; the sysop's A in the mailbox shows everyone's
+  (PR #15).
 - monode builds 0.4.0 (its PR #6, merged): the reference has the new
   settings; file echoes are under data, which the container mounts
   already, and the compose file shows a volume for folders of the
