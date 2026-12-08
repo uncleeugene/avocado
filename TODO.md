@@ -12,9 +12,7 @@ milestones. Other programs of the suite keep their own TODO.
 - **Try ZModem with real terminals:** SyncTERM, NetRunner, Tera Term,
   lrzsz's `rz` (through `telnet -8` or similar). 0.4.0 was tested only
   against the tests' own receiver (internal/zmtest).
-- **monode** builds 0.4.1 once its PR #7 is merged (its reference
-  declares BBS.PRIVATE and shows `bbs.private_area`). motoss's spec 3.4
-  could say avocado uses that area.
+- motoss's spec 3.4 could say avocado uses the private area.
 
 ## Parked
 
@@ -35,6 +33,8 @@ milestones. Other programs of the suite keep their own TODO.
 
 ## Done
 
+- monode builds 0.4.1 (its PR #7, merged): the reference declares
+  BBS.PRIVATE and shows `bbs.private_area`.
 - 0.4.1: private messages in a local area of their own (`private_area`,
   default BBS.PRIVATE, created when missing, never listed with the
   areas), apart from netmail; the old ones move there at startup with
