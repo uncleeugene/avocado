@@ -42,14 +42,19 @@ The design is in [docs/design.md](docs/design.md), the plan in
   The groups' write levels and write flags, and motoss's read-only areas,
   say who may write. After a post avocado asks momail for a toss, or
   raises its poke flag; posts close together make one toss.
-- Each caller's mailbox: netmail to their name at the node's addresses,
-  and what they wrote.
+- Each caller's mailbox: their private messages, netmail to their name
+  at the node's addresses, and what they wrote. Callers see only their
+  own letters. The sysop sees their own too; A in the mailbox switches
+  to every caller's private messages and back.
 - Private messages between callers: W in the mailbox writes to another
-  caller by name, R in a letter from one answers it. They are stored in
-  the netmail area as received mail from and to the node's main address,
-  so motoss never sends them out; a caller who is online is told at their
-  next menu. `private_level` (default: validated_level) says who may
-  write them.
+  caller by name, R in a letter from one answers it. They are kept in a
+  local area of their own, `private_area` (default `BBS.PRIVATE`), which
+  avocado creates when the base does not have it and never lists with the
+  other areas. motoss never exports a local area, so they stay on the
+  node; moread shows the area to the sysop. Private messages that earlier
+  versions kept in the netmail area are moved there at startup. A caller
+  who is online is told at their next menu. `private_level` (default:
+  validated_level) says who may write them.
 - The new mail scan, offered at login: the caller's letters, then the
   areas with new messages.
 - File areas (F in the main menu): motoss's file echoes, taken from

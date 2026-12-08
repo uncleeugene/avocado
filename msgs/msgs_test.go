@@ -99,9 +99,130 @@ func TestMailbox(t *testing.T) {
 	if strings.Join(subjects, ",") != "To Ann,From Ann" || !box[0].ToMe || box[1].ToMe || box[0].Read {
 		t.Errorf("mailbox: %+v", box)
 	}
+	// Without a private area, everyone's is nothing: other people's
+	// netmail is not the sysop's mailbox.
 	all, _ := b.Mailbox("Sysop", "Sysop", []string{"2:9999/1"}, true)
-	if len(all) != 4 {
+	if len(all) != 0 {
 		t.Errorf("sysop: %d letters", len(all))
+	}
+}
+
+// Private messages written into netmail before there was a private area
+// move there once, with their readers' flags and their thread; netmail
+// stays. The area is hidden in the sense that only mailboxes show it:
+// each caller sees their own letters, the sysop with all everyone's.
+func TestPrivateArea(t *testing.T) {
+	b, err := Open(testbase.Scratch(t), "CP866")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	if _, err := b.PostPrivate(compose.Outgoing{From: "Ann", To: "Bob", Body: "x"}, "Ann"); err == nil {
+		t.Error("posted without a private area")
+	}
+	areas, _ := b.Areas("")
+	var netmail int64
+	for _, a := range areas {
+		if a.Kind == msgbase.Netmail {
+			netmail = a.ID
+		}
+	}
+	main, _ := ftn.ParseAddr("2:9999/1")
+	old := func(from, to, subj string, orig *msgbase.Message) *msgbase.Message {
+		o := compose.Outgoing{AreaID: netmail, Netmail: true, Attr: compose.AttrPrivate, From: from, To: to,
+			Subject: subj, FromAddr: main, ToAddr: main, Body: subj + "\n", Charset: "UTF-8"}
+		if orig != nil {
+			o.Reply, o.ReplyToID = orig.MsgID, orig.ID
+		}
+		m, err := b.post(o, from, msgbase.Received)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	hi := old("Ann Example", "Bob", "Hi Bob", nil)
+	old("Bob", "Ann Example", "Re: Hi Bob", hi)
+	old("Ann Example", "Stranger", "Not a caller", nil) // stays: Stranger is not a user
+	if err := b.SetFlags("Bob", hi.ID, msgbase.FlagRead|msgbase.FlagMarked, 0); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := b.IDs(netmail)
+	users := map[string]bool{"Ann Example": true, "Bob": true, "Sysop": true}
+	isUser := func(n string) bool { return users[n] }
+	moved, err := b.SetPrivate("BBS.PRIVATE", []string{"2:9999/1"}, isUser)
+	if err != nil || moved != 2 {
+		t.Fatalf("moved %d: %v", moved, err)
+	}
+	priv, ok := b.Private()
+	if !ok || priv.Kind != msgbase.Local || priv.Tag != "BBS.PRIVATE" {
+		t.Fatalf("private area %+v", priv)
+	}
+	after, _ := b.IDs(netmail)
+	if len(after) != len(before)-2 {
+		t.Errorf("netmail %d -> %d", len(before), len(after))
+	}
+	ids, _ := b.IDs(priv.ID)
+	if len(ids) != 2 {
+		t.Fatalf("private area: %v", ids)
+	}
+	first, _ := b.Get(ids[0])
+	reply, _ := b.Get(ids[1])
+	if string(first.Subject) != "Hi Bob" || reply.ReplyToID != first.ID || first.State != msgbase.Received {
+		t.Errorf("moved: %+v / %+v", first, reply)
+	}
+	if f, _ := b.Flags("Bob", first.ID); f != msgbase.FlagRead|msgbase.FlagMarked {
+		t.Errorf("Bob's flags: %x", f)
+	}
+	if f, _ := b.Flags("Ann Example", first.ID); f != msgbase.FlagRead {
+		t.Errorf("Ann's flags: %x", f)
+	}
+	// Again: nothing more to move, the same area.
+	if moved, err := b.SetPrivate("bbs.private", []string{"2:9999/1"}, isUser); err != nil || moved != 0 {
+		t.Errorf("again: %d %v", moved, err)
+	}
+	if p2, _ := b.Private(); p2.ID != priv.ID {
+		t.Errorf("another area: %+v", p2)
+	}
+	// New ones go there too.
+	m, err := b.PostPrivate(compose.Outgoing{From: "Sysop", To: "Bob", Subject: "Welcome", FromAddr: main, ToAddr: main, Body: "hi\n"}, "Sysop")
+	if err != nil || m.AreaID != priv.ID {
+		t.Fatalf("posted %+v %v", m, err)
+	}
+
+	subjects := func(box []Letter) string {
+		var out []string
+		for _, l := range box {
+			out = append(out, l.Subject)
+		}
+		return strings.Join(out, ",")
+	}
+	addrs := []string{"2:9999/1"}
+	bob, _ := b.Mailbox("Bob", "Bob", addrs, false)
+	if got := subjects(bob); got != "Hi Bob,Re: Hi Bob,Welcome" {
+		t.Errorf("Bob: %s", got)
+	}
+	// Ann has her netmail as well; a caller's all is not everyone's.
+	ann, _ := b.Mailbox("Ann Example", "Ann Example", addrs, false)
+	if got := subjects(ann); got != "To Ann,From Ann,Not a caller,Hi Bob,Re: Hi Bob" {
+		t.Errorf("Ann: %s", got)
+	}
+	sysop, _ := b.Mailbox("Sysop", "Sysop", addrs, false)
+	if got := subjects(sysop); got != "Welcome" {
+		t.Errorf("sysop, own: %s", got)
+	}
+	sysop, _ = b.Mailbox("Sysop", "Sysop", addrs, true)
+	if got := subjects(sysop); got != "Hi Bob,Re: Hi Bob,Welcome" {
+		t.Errorf("sysop, everyone's: %s", got)
+	}
+
+	// An area of that tag that could send mail out is refused.
+	b2, _ := Open(testbase.Scratch(t), "CP866")
+	defer b2.Close()
+	if _, err := b2.SetPrivate("TEST.ECHO", addrs, isUser); err == nil {
+		t.Error("an echo taken as the private area")
+	}
+	if _, ok := b2.Private(); ok {
+		t.Error("private area set after the refusal")
 	}
 }
 

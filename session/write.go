@@ -91,7 +91,7 @@ func (s *Session) canPrivate() bool {
 
 // writePrivate writes a private message to another caller of this BBS: a
 // new one, or a reply to orig. It is netmail from and to the node's main
-// address, kept as received mail, so it never leaves the node.
+// address, in the private area, a local one: it never leaves the node.
 func (s *Session) writePrivate(orig *msgbase.Message) error {
 	s.node.set(func(n *NodeInfo) { n.Doing = "Writing a message" })
 	if !s.canPrivate() {
@@ -99,10 +99,10 @@ func (s *Session) writePrivate(orig *msgbase.Message) error {
 		s.line("private.not_allowed")
 		return s.pause()
 	}
-	area, ok := s.sys.Msgs.Netmail()
+	area, ok := s.sys.Msgs.Private()
 	main, err := ftn.ParseAddr(s.sys.Cfg.Address)
 	if !ok || err != nil {
-		s.sys.Log.Printf("node %d: no private messages without a netmail area and an address (address: %q)", s.node.Num, s.sys.Cfg.Address)
+		s.sys.Log.Printf("node %d: no private messages without the private area (%s) and an address (address: %q)", s.node.Num, s.sys.Cfg.PrivateArea, s.sys.Cfg.Address)
 		s.out("\r\n")
 		s.line("private.unavailable")
 		return s.pause()

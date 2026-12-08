@@ -259,6 +259,9 @@ mailbox:
   choose_none: "|11Letter number |08(|07Enter: back|08)|11: |15"
   write: "|07W writes to another caller. "
   choose_empty: "|11W writes to another caller |08(|07Enter: back|08)|11: |15"
+  everyone: "|08Every caller's private messages, and your netmail.|07"
+  show_everyone: "|07A shows everyone's letters. "
+  show_mine: "|07A shows only yours. "
 
 scan:
   letters: "|07New letters in your mailbox: |15{n}|07."
@@ -303,7 +306,7 @@ private:
   to: "|11To |08(|07a caller of this BBS|08)|11: |15"
   no_user: "|12There is no {name} here.|07"
   not_allowed: "|12You may not write private messages yet.|07"
-  unavailable: "|12Private messages need a netmail area and the node's address; the sysop has not set them up.|07"
+  unavailable: "|12Private messages are not set up here (the message base or the node's address is missing).|07"
   saved: "|10Sent. {name} finds it in their mailbox.|07"
   netmail_later: "|07This letter came from outside the BBS: replies by netmail come later."
   arrived: "|14A private message from |15{name}|14 is in your mailbox.|07"

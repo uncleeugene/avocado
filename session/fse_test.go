@@ -121,8 +121,7 @@ func TestFullEditor(t *testing.T) {
 	c.expect("Your choice")
 	c.hangUp()
 
-	areas, _ := sys.Msgs.Areas("Ann Example")
-	ids, _ := sys.Msgs.IDs(areas[2].ID)
+	ids, _ := sys.Msgs.IDs(tagged(t, sys, "TEST.ECHO").ID)
 	m, _ := sys.Msgs.Get(ids[len(ids)-1])
 	_, ls := sys.Msgs.Decode(m, "")
 	var text []string

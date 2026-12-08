@@ -77,6 +77,12 @@ func run(path string, lg *log.Logger) error {
 		defer mb.Close()
 		sys.Msgs = mb
 		lg.Printf("message base %s", cfg.MessageBase)
+		isUser := func(name string) bool { _, err := sys.Users.ByName(name); return err == nil }
+		if moved, err := mb.SetPrivate(cfg.PrivateArea, cfg.Addresses, isUser); err != nil {
+			lg.Printf("private area %s: %v; no private messages", cfg.PrivateArea, err)
+		} else if moved > 0 {
+			lg.Printf("private area %s: moved %d private messages there from netmail", cfg.PrivateArea, moved)
+		}
 		// What was posted in the last seconds is not left for later.
 		defer sys.Toss.Now()
 	} else {

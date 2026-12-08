@@ -46,6 +46,9 @@ type Session struct {
 	prompt string
 	// drawnIn is the charset the menu on the screen was drawn in.
 	drawnIn term.Charset
+	// everyone: the sysop's mailbox shows every caller's private
+	// messages, not only their own.
+	everyone bool
 }
 
 func (s *Session) th() *theme.Theme { return s.sys.Theme() }
