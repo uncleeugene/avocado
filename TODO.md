@@ -12,9 +12,9 @@ milestones. Other programs of the suite keep their own TODO.
 - **Try ZModem with real terminals:** SyncTERM, NetRunner, Tera Term,
   lrzsz's `rz` (through `telnet -8` or similar). 0.4.0 was tested only
   against the tests' own receiver (internal/zmtest).
-- **After the private area (0.4.1):** monode's reference could declare
-  BBS.PRIVATE in tosser.areas (type: local) and show
-  `bbs.private_area`; motoss's spec 3.4 could say avocado uses it.
+- **monode** builds 0.4.1 once its PR #7 is merged (its reference
+  declares BBS.PRIVATE and shows `bbs.private_area`). motoss's spec 3.4
+  could say avocado uses that area.
 
 ## Parked
 
