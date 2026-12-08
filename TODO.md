@@ -13,7 +13,6 @@ milestones. Other programs of the suite keep their own TODO.
   lrzsz's `rz` (through `telnet -8` or similar). 0.4.0 was tested only
   against the tests' own receiver (internal/zmtest).
 - motoss's spec 3.4 could say avocado uses the private area.
-- **monode** builds 0.4.2 (and motoss 0.4.3) once its PR #8 is merged.
 
 ## Parked
 
@@ -34,6 +33,7 @@ milestones. Other programs of the suite keep their own TODO.
 
 ## Done
 
+- monode builds 0.4.2 and motoss 0.4.3 (its PR #8, merged).
 - 0.4.2: netmail apart from the mailbox (PR #16): the mailbox has only
   private messages; FidoNet netmail is under Netmail (E in the main menu)
   at `netmail_level` (default: the sysop only), the sysop's being all of
