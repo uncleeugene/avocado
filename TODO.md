@@ -33,7 +33,7 @@ milestones. Other programs of the suite keep their own TODO.
 
 ## Done
 
-- ftnkit v0.1.1: CHRS IBMPC is read, and written in an IBMPC area, as
+- 0.4.3 (monode builds it, PR #10): ftnkit v0.1.1, CHRS IBMPC is read, and written in an IBMPC area, as
   `message_charset` when that is a DOS codepage (CP866), not CP437.
 
 - monode builds 0.4.2 and motoss 0.4.3 (its PR #8, merged).
