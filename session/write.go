@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/uncleeugene/ftnkit/charset"
 	"github.com/uncleeugene/ftnkit/compose"
 	"github.com/uncleeugene/motoss/ftn"
 	"github.com/uncleeugene/motoss/msgbase"
@@ -180,6 +181,7 @@ func (s *Session) finishMessage(d *draft) error {
 	if cs == "" {
 		cs = cfg.MessageCharset
 	}
+	cs = charset.Resolve(cs, cfg.MessageCharset) // IBMPC: the local DOS codepage
 	origin := cfg.Origin
 	if origin == "" {
 		origin = cfg.Name
