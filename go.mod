@@ -5,7 +5,7 @@ go 1.25.6
 require (
 	github.com/glebarez/go-sqlite v1.21.2
 	github.com/gorilla/websocket v1.5.3
-	github.com/uncleeugene/ftnkit v0.1.0
+	github.com/uncleeugene/ftnkit v0.1.1
 	github.com/uncleeugene/motoss v0.4.2
 	golang.org/x/crypto v0.42.0
 	golang.org/x/text v0.29.0
